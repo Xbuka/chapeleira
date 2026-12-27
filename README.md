@@ -1,0 +1,18 @@
+# chapeleira
+
+Deterministic layer: verification, guardrails, hints, docs.
+
+Book 2 of *A Arma Escarlate* by Renata Ventura. The Comissão Chapeleira
+invades Rio to uniformize behavior. The Pixies fight it with ethics and
+rebellion. The guardrails fight slop the same way.
+
+## Apps (the Pixies)
+
+- **capi** — guardrails. The moral boundary.
+- **viny** — hints. The questioning suggestion.
+- **caimana** — verify. Cross-environment verification.
+- **índio** — docs. The generated knowledge of the codebase.
+
+## Status
+
+Work in progress. Vision and naming documented in the agent-harness repo.
