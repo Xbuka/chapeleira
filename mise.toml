@@ -1,0 +1,51 @@
+# chapeleira — deterministic layer (Rust + TS)
+# mise task runner. bun is the JS/TS runtime.
+
+[tools]
+node = "26.13.1"
+bun = "1.4.4"
+gitleaks = "8.28.0"
+actionlint = "1.7.7"
+cargo-nextest = "0.9.154"
+
+[tasks.test]
+description = "Rust workspace tests (hkit-core, hkit-cli)"
+run = [
+  "cargo nextest run --workspace",
+  "cargo test --workspace --doc -q",
+]
+
+[tasks.test-adapters]
+description = "Adapter contract tests (all adapters/*.test.ts, bun test)"
+run = "bun test adapters/"
+
+[tasks.lint]
+description = "Rust format + clippy (deny warnings)"
+run = [
+  "cargo fmt --all -- --check",
+  "cargo clippy --workspace --all-targets -- -D warnings",
+]
+
+[tasks.guardrails]
+description = "Deterministic repo guardrails"
+run = "bun scripts/guardrails.ts"
+
+[tasks.test-all]
+description = "Every test suite in this repo"
+depends = ["test", "test-adapters"]
+
+[tasks.doctor]
+description = "hkit environment sanity check"
+run = "hkit doctor --repo ."
+
+[tasks."hkit:verify"]
+description = "hkit fail-closed verification (diff + ratchet, all layers)"
+run = "hkit verify --diff --ratchet --layer all --repo ."
+
+[tasks."hkit:intel"]
+description = "hkit changed-file intelligence (diff + JIT)"
+run = "hkit intel --diff --jit --repo ."
+
+[tasks."hkit:stop"]
+description = "hkit stop hook (continuation / telemetry check)"
+run = "hkit hook stop --repo ."

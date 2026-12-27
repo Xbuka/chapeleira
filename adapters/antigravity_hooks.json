@@ -1,0 +1,49 @@
+{
+  "hkit": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "hkit hook pre --host antigravity --require-harness-yaml",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "hkit hook post --host antigravity --require-harness-yaml",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "hkit hook post --host antigravity --require-harness-yaml",
+        "timeout": 5
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "hkit hook stop --host antigravity --require-harness-yaml",
+        "timeout": 10
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "hkit hook post --host antigravity --require-harness-yaml",
+        "timeout": 5
+      }
+    ]
+  }
+}
