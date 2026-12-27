@@ -1,5 +1,7 @@
 # chapeleira
 
+![chapeleira logo](logo.jpg)
+
 > "Os Pixies são rebeldes com causa."
 > — Renata Ventura, *A Comissão Chapeleira*
 
