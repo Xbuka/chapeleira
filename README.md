@@ -1,5 +1,8 @@
 # chapeleira
 
+> "Os Pixies são rebeldes com causa."
+> — Renata Ventura, *A Comissão Chapeleira*
+
 Deterministic layer: verification, guardrails, hints, docs.
 
 Book 2 of *A Arma Escarlate* by Renata Ventura. The Comissão Chapeleira
