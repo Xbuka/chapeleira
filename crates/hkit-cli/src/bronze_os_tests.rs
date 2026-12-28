@@ -242,3 +242,36 @@ fn doctor_hosts_report_foreign_repos_per_host() -> Result<(), String> {
     let _ = fs::remove_dir_all(&home);
     Ok(())
 }
+
+#[test]
+fn hardened_profile_denies_credentials_and_restricts_network() -> Result<(), String> {
+    let home = temp_dir("hardened-home")?;
+    let root = home.join("bronze-root");
+    let p = hardened_profile_for(
+        &[s(&root)],
+        Some(&home),
+        &["api.github.com".to_string(), "*.crates.io".to_string()],
+    )?;
+    assert!(p.contains("/.ssh\")"));
+    assert!(p.contains("/.aws/credentials\")"));
+    assert!(p.contains("(deny file-read* file-write*"));
+    assert!(p.contains("; allowedDomains: api.github.com,*.crates.io"));
+    assert!(p.contains("(deny network-outbound)"));
+    assert!(p.contains("(allow network-outbound (remote ip \"localhost:*\"))"));
+
+    assert!(hardened_profile_for(&[s(&root)], Some(&home), &["bad domain".into()]).is_err());
+
+    let env = vec![
+        ("PATH".to_string(), "/usr/bin".to_string()),
+        ("GITHUB_TOKEN".to_string(), "synthetic-tok".to_string()),
+        ("GH_TOKEN".to_string(), "synthetic-gh".to_string()),
+        ("CUSTOM_SECRET".to_string(), "synthetic-custom".to_string()),
+    ];
+    let cleaned = sanitized_sandbox_env(&env, &["CUSTOM_SECRET".to_string()]);
+    assert_eq!(cleaned, vec![("PATH".to_string(), "/usr/bin".to_string())]);
+    assert_eq!(unavailable_exit_code(true), 2);
+    assert_eq!(unavailable_exit_code(false), 1);
+
+    let _ = fs::remove_dir_all(&home);
+    Ok(())
+}

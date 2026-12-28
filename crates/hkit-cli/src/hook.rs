@@ -298,6 +298,27 @@ pub(crate) fn dispatch_pre(
     });
     // The extractor already prefers the normalized payload's target path.
     let target_path = path.or_else(|| crate::hook_state::extract_touched_path(payload));
+    let decision = if decision.decision == Decision::Allow {
+        let targets: Vec<String> = target_path.iter().cloned().collect();
+        if let Some(gated) = crate::hook_frozen::gate_frozen_test_edit(&root, &targets) {
+            let rm = hkit_core::features::rule_mode(&modes, &gated.rule_id);
+            match rm {
+                hkit_core::features::Mode::Deny => {
+                    crate::hook_state::record_deny(&root, session_id);
+                    gated
+                }
+                hkit_core::features::Mode::Shadow => {
+                    shadows.push((gated, Some("tests_frozen".to_string())));
+                    decision
+                }
+                hkit_core::features::Mode::Off => decision,
+            }
+        } else {
+            decision
+        }
+    } else {
+        decision
+    };
     let inputs = HookEventInputs {
         phase: "pre",
         host,

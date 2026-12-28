@@ -1,0 +1,52 @@
+schema_version: spec/1
+id: CHA-S-005
+repo: chapeleira
+app: capi
+milestone: CHA-M-BETA
+title: Deduplicate Canonical run_record Schema and Sanitize Legacy Hook Fixtures
+why: Remove the duplicate local schemas/run_record.schema.json in favor of Xbuka/lago/schemas/ and eliminate all hardcoded legacy owner home paths and alti literals from DEFAULT_PROTECTED_PATHS, fixtures, and tests without weakening Bronze RO coverage.
+delivery: verified
+risk_class: medium
+owner_only: false
+depends_on:
+  - CHA-S-004
+in_scope:
+  - Remove duplicate schemas/run_record.schema.json and verify indio reads canonical schema from Xbuka/lago main
+  - Reduce DEFAULT_PROTECTED_PATHS to universal portable Bronze markers and add parse_env_protected_paths (HKIT_PROTECTED_PATHS)
+  - Wire HKIT_PROTECTED_PATHS and .harness/config.yaml into hook_bronze and bronze_os
+  - Sanitize all 20 hook fixtures and legacy Bronze test suites to synthetic fixture paths with explicit protected_paths
+  - Add repo-tailored .github/copilot-instructions.md aligned with lago REVIEW.md
+out_of_scope:
+  - Deleting tool-specific schemas owned solely by chapeleira
+  - Weakening any Bronze RO assertion
+anchors:
+  - path: crates/hkit-core/src/lib.rs
+    symbol: parse_env_protected_paths
+    kind: function
+  - path: crates/hkit-cli/src/bronze_os.rs
+    symbol: roots
+    kind: function
+  - path: crates/hkit-cli/src/hook_bronze.rs
+    symbol: deny_push_to_bronze
+    kind: function
+verify_layers:
+  - unit
+  - integration
+  - security
+  - schema
+acs:
+  - id: AC-1
+    layer: contract
+    statement: Duplicate schemas/run_record.schema.json is removed and indio reads the canonical schema from Xbuka/lago main
+    oracle: indio_reads_real_sibling_lago_main_when_present passes
+    recipe: cargo nextest run -p hkit-cli indio
+    threshold: "100% pass"
+  - id: AC-2
+    layer: security
+    statement: Zero legacy owner username or alti literals remain in tests/ or crates/ while all Bronze RO suites stay green
+    oracle: grep returns 0 hits and nextest passes 100% of Bronze tests
+    recipe: cargo nextest run --workspace
+    threshold: "100% pass"
+tasks:
+  - CHA-T-005-01
+updated: "2026-12-28"

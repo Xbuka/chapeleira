@@ -218,18 +218,125 @@ pub(crate) fn doctor_object_with(
     })
 }
 
-/// `hkit bronze-profile [--cwd <dir>]`.
-pub(crate) fn run_bronze_profile(cwd: &Path) -> u8 {
-    match profile(cwd) {
+/// Secret environment variables always stripped from sandboxed subprocesses.
+#[allow(dead_code)]
+pub(crate) const DEFAULT_STRIPPED_ENV_VARS: &[&str] = &["GITHUB_TOKEN", "GH_TOKEN"];
+
+/// Strip sensitive GitHub tokens plus any configured `stripEnv` keys unconditionally.
+#[allow(dead_code)]
+pub(crate) fn sanitized_sandbox_env(
+    env: &[(String, String)],
+    extra_strip: &[String],
+) -> Vec<(String, String)> {
+    env.iter()
+        .filter(|(k, _)| {
+            !DEFAULT_STRIPPED_ENV_VARS.contains(&k.as_str())
+                && !extra_strip.iter().any(|extra| extra == k)
+        })
+        .cloned()
+        .collect()
+}
+
+/// Hardened Seatbelt profile adding `~/.ssh`, `~/.aws/credentials` denials and optional
+/// outbound network restrictions when `allowed_domains` is non-empty.
+pub(crate) fn hardened_profile_for(
+    roots: &[String],
+    home: Option<&Path>,
+    allowed_domains: &[String],
+) -> Result<String, String> {
+    let mut out = profile_for(roots)?;
+    if let Some(h) = home {
+        let lex_ssh = h.join(".ssh");
+        let real_ssh = real_path(&lex_ssh);
+        let lex_aws = h.join(".aws").join("credentials");
+        let real_aws = real_path(&lex_aws);
+        out.push_str(&format!(
+            "(deny file-read* file-write* (subpath \"{}\") (subpath \"{}\"))\n",
+            checked(&real_ssh)?,
+            checked(&lex_ssh)?
+        ));
+        out.push_str(&format!(
+            "(deny file-read* file-write* (literal \"{}\") (literal \"{}\"))\n",
+            checked(&real_aws)?,
+            checked(&lex_aws)?
+        ));
+    }
+    if !allowed_domains.is_empty() {
+        for domain in allowed_domains {
+            if !hkit_core::is_valid_allowed_domain(domain) {
+                return Err(format!("invalid allowed domain: {domain}"));
+            }
+        }
+        out.push_str(&format!(
+            "; allowedDomains: {}\n",
+            allowed_domains.join(",")
+        ));
+        out.push_str("(deny network-outbound)\n");
+        out.push_str("(allow network-outbound (remote ip \"localhost:*\"))\n");
+    }
+    Ok(out)
+}
+
+/// Resolve exit code when Seatbelt is unavailable (fail-closed code 2 if required).
+pub(crate) fn unavailable_exit_code(fail_if_unavailable: bool) -> u8 {
+    if fail_if_unavailable {
+        2
+    } else {
+        1
+    }
+}
+
+/// `hkit bronze-profile [--cwd <dir>] [--hardened] [--fail-if-unavailable] [--allowed-domain <d>]`.
+pub(crate) fn run_bronze_profile_opts(
+    cwd: &Path,
+    hardened: bool,
+    fail_if_unavailable: bool,
+    allowed_domains: &[String],
+) -> u8 {
+    let cfg = crate::config::load_harness_config(cwd).ok().flatten();
+    let cfg_sandbox = cfg.as_ref().and_then(|c| c.sandbox.as_ref());
+    let must_fail = fail_if_unavailable || cfg_sandbox.is_some_and(|s| s.fail_if_unavailable);
+    let domains: Vec<String> = if allowed_domains.is_empty() {
+        cfg_sandbox
+            .map(|s| s.allowed_domains.clone())
+            .unwrap_or_default()
+    } else {
+        allowed_domains.to_vec()
+    };
+    let use_hardened = hardened || cfg_sandbox.is_some() || !domains.is_empty();
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+
+    if !cfg!(target_os = "macos") || !Path::new(SANDBOX_EXEC).exists() {
+        let reason = if !cfg!(target_os = "macos") {
+            "Seatbelt is macOS-only".to_string()
+        } else {
+            format!("{SANDBOX_EXEC} not found")
+        };
+        eprintln!("HG-BRONZE-OS-UNAVAILABLE: {reason}");
+        return unavailable_exit_code(must_fail);
+    }
+
+    let built = if use_hardened {
+        hardened_profile_for(&roots(cwd), home.as_deref(), &domains)
+    } else {
+        profile_for(&roots(cwd))
+    };
+    match built {
         Ok(p) => {
             print!("{p}");
             0
         }
         Err(reason) => {
             eprintln!("HG-BRONZE-OS-UNAVAILABLE: {reason}");
-            1
+            unavailable_exit_code(must_fail)
         }
     }
+}
+
+/// `hkit bronze-profile [--cwd <dir>]`.
+#[allow(dead_code)]
+pub(crate) fn run_bronze_profile(cwd: &Path) -> u8 {
+    run_bronze_profile_opts(cwd, false, false, &[])
 }
 
 #[cfg(test)]

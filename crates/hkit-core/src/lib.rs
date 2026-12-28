@@ -14,6 +14,7 @@ mod bronze_heredoc;
 mod bronze_lex;
 mod bronze_names;
 mod bronze_script;
+pub mod capi;
 pub mod comment;
 pub mod complexity;
 pub mod config;

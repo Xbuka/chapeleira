@@ -1,0 +1,34 @@
+schema_version: task/1
+id: CHA-T-005-01
+spec: CHA-S-005
+milestone: CHA-M-BETA
+repo: chapeleira
+title: Deduplicate run_record schema, add HKIT_PROTECTED_PATHS, and sanitize fixtures
+objective: Delete duplicate schemas/run_record.schema.json, make DEFAULT_PROTECTED_PATHS portable with HKIT_PROTECTED_PATHS support, sanitize legacy hook and Bronze fixtures without weakening assertions, and add copilot-instructions.md.
+executor_hint: claude
+acs:
+  - AC-1
+  - AC-2
+anchors:
+  - path: crates/hkit-core/src/lib.rs
+    symbol: parse_env_protected_paths
+    kind: function
+  - path: crates/hkit-cli/src/bronze_os.rs
+    symbol: roots
+    kind: function
+touch:
+  - AGENTS.md
+  - .github/copilot-instructions.md
+  - crates/hkit-core/src/lib.rs
+  - crates/hkit-cli/src/hook_bronze.rs
+  - crates/hkit-cli/src/bronze_os.rs
+  - crates/hkit-cli/src/indio_tests.rs
+  - docs/specs/CHA-S-005-schema-dedup-and-legacy-fixture-cleanup.yaml
+  - docs/tasks/CHA-T-005-01.yaml
+tests_frozen: []
+verify_commands:
+  - cargo nextest run --workspace
+  - gitleaks detect --no-git --source . --config .gitleaks.toml --no-banner --redact
+done_when: Duplicate run_record schema is removed, zero legacy owner/alti strings remain in tests/ and crates/, and all Rust suites pass.
+max_diff_lines: 750
+updated: "2026-12-28"

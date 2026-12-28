@@ -1,0 +1,50 @@
+schema_version: task/1
+id: CHA-T-006-01
+spec: CHA-S-006
+milestone: CHA-M-BETA
+repo: chapeleira
+title: Implement viny AST slicing, capi RED/tests_frozen pre hook, and OS sandbox hardening
+objective: Add hkit viny subcommands, wire RED-first tests_frozen enforcement into hook pre, add SandboxConfig with hardened Seatbelt profile and token stripping, and add full automated tests.
+executor_hint: claude
+acs:
+  - AC-1
+  - AC-2
+  - AC-3
+anchors:
+  - path: crates/hkit-cli/src/viny.rs
+    symbol: run_viny
+    kind: function
+  - path: crates/hkit-core/src/capi.rs
+    symbol: evaluate_frozen_test_edit
+    kind: function
+  - path: crates/hkit-cli/src/bronze_os.rs
+    symbol: hardened_profile_for
+    kind: function
+touch:
+  - schemas/harness_config.schema.json
+  - docs/milestones/beta.yaml
+  - docs/specs/CHA-S-006-viny-ast-slicing-capi-frozen-sandbox.yaml
+  - docs/tasks/CHA-T-006-01.yaml
+  - crates/hkit-core/src/lib.rs
+  - crates/hkit-core/src/config.rs
+  - crates/hkit-core/src/config_tests.rs
+  - crates/hkit-core/src/capi.rs
+  - crates/hkit-cli/src/main.rs
+  - crates/hkit-cli/src/cli.rs
+  - crates/hkit-cli/src/config_tests.rs
+  - crates/hkit-cli/src/viny.rs
+  - crates/hkit-cli/src/viny_tests.rs
+  - crates/hkit-cli/src/hook.rs
+  - crates/hkit-cli/src/hook_frozen.rs
+  - crates/hkit-cli/src/bronze_os.rs
+  - crates/hkit-cli/src/bronze_os_tests.rs
+tests_frozen: []
+verify_commands:
+  - cargo fmt --all -- --check
+  - cargo clippy --workspace --all-targets -- -D warnings
+  - cargo nextest run --workspace
+  - cargo test --workspace --doc -q
+  - mise x bun@1.4.4 -- bun test adapters/
+done_when: All viny, capi frozen-test, and OS sandbox hardening tests pass with zero clippy warnings and zero gitleaks findings.
+max_diff_lines: 750
+updated: "2026-12-28"
