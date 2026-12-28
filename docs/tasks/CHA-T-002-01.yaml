@@ -1,0 +1,37 @@
+schema_version: task/1
+id: CHA-T-002-01
+spec: CHA-S-002
+milestone: CHA-M-ALPHA
+repo: chapeleira
+title: Harden run_record.rs with Real Latency, Pricing & Counterfactual Tests
+objective: Measure real elapsed latency, resolve pricing via env or repo paths, emit structured counterfactual JSON verdict with default parent_record_id, honor HKIT_CACHE=off, and add Rust unit/integration tests.
+executor_hint: local
+acs:
+  - AC-1
+  - AC-2
+  - AC-3
+anchors:
+  - path: crates/hkit-cli/src/run_record.rs
+    symbol: run_run_record
+    kind: function
+  - path: crates/hkit-cli/src/run_record.rs
+    symbol: auto_cost
+    kind: function
+  - path: crates/hkit-cli/src/run_record.rs
+    symbol: run_acceptance
+    kind: function
+  - path: crates/hkit-cli/src/run_record_tests.rs
+    symbol: run_record_tests
+    kind: file_new
+touch:
+  - crates/hkit-cli/src/run_record.rs
+  - crates/hkit-cli/src/run_record_tests.rs
+  - schemas/run_record.schema.json
+tests_frozen: []
+verify_commands:
+  - cargo fmt --all -- --check
+  - cargo clippy --workspace --all-targets -- -D warnings
+  - cargo test -p hkit-cli run_record_tests
+done_when: All run_record tests pass, clippy passes with -D warnings, and a real dogfood hkit run-record succeeds.
+max_diff_lines: 350
+updated: "2026-12-28"

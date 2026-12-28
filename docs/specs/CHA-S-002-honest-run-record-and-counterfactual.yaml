@@ -1,0 +1,62 @@
+schema_version: spec/1
+id: CHA-S-002
+repo: chapeleira
+app: caimana
+milestone: CHA-M-ALPHA
+title: Honest Tested run_record/1 & Real Counterfactual Dogfood
+why: Replace placeholder latency, hardcoded pricing path, stdout-only counterfactual verdict, and zero Rust tests in run_record.rs with a real, tested, fail-closed implementation.
+delivery: draft
+risk_class: medium
+owner_only: false
+depends_on:
+  - CHA-S-001
+in_scope:
+  - Measure real elapsed latency in run_acceptance when --latency is zero
+  - Resolve pricing file via HKIT_PRICING_FILE, repo/model_pricing.json, or repo/data-ml/model_pricing.json
+  - Emit counterfactual verdict field in run_record/1 JSON and default parent_record_id to baseline record_id during --compare
+  - Honor HKIT_CACHE=off explicitly without silent fallback
+  - Add Rust unit and integration tests covering valid output, pricing, counterfactual IMPROVED/REGRESSED/UNCHANGED, and cache-off
+  - Execute real dogfood baseline and counterfactual runs under gitignored .storage/evidence/
+out_of_scope:
+  - Remote storage or MongoDB Atlas integration
+  - Automatic GitHub issue escalation loop (belongs to escarlate/grio in v0.3)
+anchors:
+  - path: crates/hkit-cli/src/run_record.rs
+    symbol: run_run_record
+    kind: function
+  - path: crates/hkit-cli/src/run_record.rs
+    symbol: auto_cost
+    kind: function
+  - path: crates/hkit-cli/src/run_record.rs
+    symbol: run_acceptance
+    kind: function
+  - path: crates/hkit-cli/src/run_record_tests.rs
+    symbol: run_record_tests
+    kind: file_new
+verify_layers:
+  - unit
+  - integration
+  - contract
+  - schema
+acs:
+  - id: AC-1
+    layer: unit
+    statement: run_record measures real elapsed latency, calculates cost from pricing JSON, and passes with HKIT_CACHE=off
+    oracle: Rust tests assert latency_s >= 0, usd > 0 on fixture pricing, and valid schema fields
+    recipe: cargo test -p hkit-cli run_record_tests
+    threshold: "100% pass"
+  - id: AC-2
+    layer: contract
+    statement: Compare mode writes counterfactual IMPROVED, REGRESSED, or UNCHANGED into JSON and links parent_record_id to baseline
+    oracle: Rust tests assert JSON counterfactual and parent_record_id match expected values
+    recipe: cargo test -p hkit-cli run_record_tests
+    threshold: "100% pass"
+  - id: AC-3
+    layer: integration
+    statement: Real dogfood hkit run-record executes cleanly against chapeleira and writes valid run_record/1 JSON into .storage/evidence/
+    oracle: exit code 0 and JSON validates against run_record.schema.json
+    recipe: cargo run -p hkit-cli -- run-record --repo . --acceptance "cargo fmt --all -- --check"
+    threshold: "exit code 0"
+tasks:
+  - CHA-T-002-01
+updated: "2026-12-28"

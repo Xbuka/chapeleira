@@ -1,0 +1,48 @@
+schema_version: milestone/1
+id: CHA-M-BETA
+version: beta
+kind: capacity
+repo: chapeleira
+scope: repo
+parent_milestone: QUI-M-BETA
+title: Honest Pixies (capi, viny, caimana, indio)
+objective: Harden chapeleira into a trustworthy daily-driver deterministic floor with distributed guardrails, AST token economy, indio reading strictly from main, and tested run_record/1 verification.
+depends_on:
+  - CHA-M-ALPHA
+in_scope:
+  - capi distributed guardrail generator (native agent configs, git hooks, fixed security floor, configurable diff ratchet)
+  - viny minimal AST slice queries (symbols, signatures, body, callers/blast radius) and deterministic design-pattern hints
+  - indio CLI validating YAML ADLC schemas, rejecting line numbers fail-closed, regenerating views post-merge, and reading strictly from main behind a Port/Adapter
+  - caimana multi-layer verify gate plus real tested run_record/1 (real latency, real pricing, list/show, counterfactual JSON verdict, honest cache-off check)
+  - Thin Bun/TS host adapters with 3x circuit breaker and safe edit checks
+out_of_scope:
+  - Hard blocking on uncalibrated academic OO metrics (LCOM4, DIT, Demeter)
+  - Embedded Lua runtime or LLM calls
+exit_criteria:
+  - id: EC-1
+    statement: run_record/1 has Rust unit and integration tests and produces zero synthetic costs
+    metric: run_record_test_and_honesty_pass
+    threshold: "100%"
+    proof: cargo test plus real before/after counterfactual run_record JSON proof
+  - id: EC-2
+    statement: indio enforces AST anchors and rejects line-number references and live running state
+    metric: negative_schema_rejections
+    threshold: "100%"
+    proof: automated contract test suite
+  - id: EC-3
+    statement: Daily dogfood passes on at least two real repos with zero critical false-positive blocks
+    metric: dogfood_repos_clean
+    threshold: ">= 2"
+    proof: recorded verify receipts and hook event logs
+nfr_tradeoffs:
+  improves:
+    - Verification honesty, AST token economy, and frontier agent freedom
+  degrades:
+    - Slight adapter setup step per host
+  mitigation: Keep noisy rules advisory until tempo/mefisto reports false_block rates in v0.1.
+specs: []
+status: planned
+related:
+  - docs/intent.md
+  - docs/vision/VISION.md
+updated: "2026-12-28"

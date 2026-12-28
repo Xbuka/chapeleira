@@ -1,0 +1,45 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.0.1-alpha)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build hkit & Publish GitHub Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Setup mise
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      - name: Build release binary and checksums
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          cargo build --release -p hkit-cli
+          mkdir -p dist
+          cp target/release/hkit dist/hkit
+          tar -czf "dist/chapeleira-${TAG}-linux-x86_64.tar.gz" -C dist hkit
+          rm dist/hkit
+          (cd dist && sha256sum "chapeleira-${TAG}-linux-x86_64.tar.gz" > SHA256SUMS)
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          gh release create "$TAG" dist/* --generate-notes --title "chapeleira $TAG"

@@ -1,0 +1,33 @@
+schema_version: task/1
+id: CHA-T-003-01
+spec: CHA-S-003
+milestone: CHA-M-ALPHA
+repo: chapeleira
+title: Fix run_record repo name, sanitize fixture doc, add gitleaks & release.yml
+objective: Resolve the canonical repo directory name in run_record.rs, remove pre-existing local home paths from SPEC-H43-fixtures.md, add scoped .gitleaks.toml, and create .github/workflows/release.yml.
+executor_hint: local
+acs:
+  - AC-1
+  - AC-2
+  - AC-3
+anchors:
+  - path: crates/hkit-cli/src/run_record.rs
+    symbol: resolve_repo_name
+    kind: function
+  - path: .github/workflows/release.yml
+    symbol: release
+    kind: file_new
+touch:
+  - crates/hkit-cli/src/run_record.rs
+  - crates/hkit-cli/src/run_record_tests.rs
+  - docs/apps/hkit/specs/SPEC-H43-fixtures.md
+  - .gitleaks.toml
+  - .github/workflows/release.yml
+tests_frozen: []
+verify_commands:
+  - cargo test -p hkit-cli run_record_tests
+  - actionlint .github/workflows/release.yml
+  - gitleaks detect --no-git --source . --no-banner
+done_when: run_record_tests pass with canonical repo assertion, gitleaks reports 0 leaks, and actionlint reports 0 errors.
+max_diff_lines: 250
+updated: "2026-12-28"

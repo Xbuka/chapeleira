@@ -1,0 +1,57 @@
+schema_version: spec/1
+id: CHA-S-003
+repo: chapeleira
+app: hkit
+milestone: CHA-M-ALPHA
+title: Dogfood Hygiene, Canonical Repo Name & Release Workflow
+why: Resolve defects surfaced during alpha dogfood (repo='.' in run_record/1, pre-existing local home paths in legacy fixture docs, synthetic secret test allowlist) and add the tag-triggered GitHub Release workflow.
+delivery: draft
+risk_class: low
+owner_only: false
+depends_on:
+  - CHA-S-002
+in_scope:
+  - Canonicalize repository directory name in hkit run-record when invoked with --repo .
+  - Sanitize pre-existing local home paths in docs/apps/hkit/specs/SPEC-H43-fixtures.md
+  - Add .gitleaks.toml allowlisting only the two synthetic test strings in crates/hkit-core/src/lib.rs plus build artifacts
+  - Add .github/workflows/release.yml producing hkit binary archive, SHA256SUMS, and GitHub Release on v* tags
+out_of_scope:
+  - Migrating runtime-referenced local schemas/*.json to quilombo (scheduled for beta)
+  - Publishing tags or releases before merge to main
+anchors:
+  - path: crates/hkit-cli/src/run_record.rs
+    symbol: resolve_repo_name
+    kind: function
+  - path: crates/hkit-cli/src/run_record_tests.rs
+    symbol: canonicalizes_dot_repo_name
+    kind: test
+  - path: .github/workflows/release.yml
+    symbol: release
+    kind: file_new
+verify_layers:
+  - unit
+  - contract
+  - security
+  - ci
+acs:
+  - id: AC-1
+    layer: unit
+    statement: run_record.rs writes the canonical directory name instead of '.' when invoked with --repo .
+    oracle: unit test and real dogfood invocation report repo='chapeleira'
+    recipe: cargo test -p hkit-cli run_record_tests
+    threshold: "100% pass"
+  - id: AC-2
+    layer: security
+    statement: Zero unallowlisted gitleaks findings and zero local home paths in docs/apps/hkit/specs/SPEC-H43-fixtures.md
+    oracle: gitleaks exits 0 and grep finds zero home path leaks
+    recipe: gitleaks detect --no-git --source . --no-banner
+    threshold: "0 leaks"
+  - id: AC-3
+    layer: ci
+    statement: release.yml passes actionlint with zero errors and emits release binary plus SHA256SUMS
+    oracle: actionlint exits 0
+    recipe: actionlint .github/workflows/release.yml
+    threshold: "0 errors"
+tasks:
+  - CHA-T-003-01
+updated: "2026-12-28"

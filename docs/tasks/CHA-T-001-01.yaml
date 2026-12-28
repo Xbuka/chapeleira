@@ -1,0 +1,29 @@
+schema_version: task/1
+id: CHA-T-001-01
+spec: CHA-S-001
+milestone: CHA-M-ALPHA
+repo: chapeleira
+title: Prune Orphaned .harness Sub-Configs & Sanitize config.yaml
+objective: Delete orphaned monorepo .harness subdirectories, clean .harness/config.yaml to reflect chapeleira only (zero local home paths), and harden .gitignore.
+executor_hint: local
+acs:
+  - AC-1
+  - AC-2
+anchors:
+  - path: .harness/config.yaml
+    symbol: verify_rules
+    kind: config_key
+  - path: .gitignore
+    symbol: ignore_rules
+    kind: section
+touch:
+  - .harness/config.yaml
+  - .gitignore
+tests_frozen: []
+verify_commands:
+  - cargo fmt --all -- --check
+  - cargo clippy --workspace --all-targets -- -D warnings
+  - bun test adapters/
+done_when: Orphaned .harness sub-configs are removed, zero local home paths remain in .harness/config.yaml, and suites pass.
+max_diff_lines: 180
+updated: "2026-12-28"
