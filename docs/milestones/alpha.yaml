@@ -43,7 +43,7 @@ specs:
   - CHA-S-001
   - CHA-S-002
   - CHA-S-003
-status: active
+status: done
 related:
   - docs/intent.md
   - docs/vision/VISION.md
