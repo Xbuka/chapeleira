@@ -319,6 +319,7 @@ pub(crate) fn dispatch_pre(
     } else {
         decision
     };
+    let (decision, advisory_hint) = crate::hook_rule_scores::apply_advisory_scores(&root, decision);
     let inputs = HookEventInputs {
         phase: "pre",
         host,
@@ -327,7 +328,7 @@ pub(crate) fn dispatch_pre(
         target_path,
     };
     let inputs_for_shadow = inputs.clone();
-    record_hook_event(&root, inputs, &decision, None);
+    record_hook_event(&root, inputs, &decision, advisory_hint);
     crate::loop_guard_state::shadow_state::record_shadows(&root, &inputs_for_shadow, &shadows);
     crate::tool_spans::on_pre(&root, norm.as_ref(), payload, &decision);
     if decision.decision == Decision::Allow {
