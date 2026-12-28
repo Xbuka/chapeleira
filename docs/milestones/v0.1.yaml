@@ -36,7 +36,7 @@ nfr_tradeoffs:
   mitigation: Skip file IO cleanly when absent and fail closed on parse/IO errors.
 specs:
   - CHA-S-007
-status: active
+status: done
 related:
   - docs/intent.md
   - docs/vision/VISION.md
