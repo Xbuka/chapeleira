@@ -1,0 +1,43 @@
+schema_version: milestone/1
+id: CHA-M-V0.1
+version: v0.1
+kind: improvement
+repo: chapeleira
+scope: repo
+parent_milestone: LAG-M-V0.1
+title: Advisory rule_scores/1 Consumer & Real Dogfood Evidence Receipts
+objective: Close the mefisto -> capi feedback loop by consuming rule_scores/1 safely in capi (fail-closed for security rules) and accumulating >= 20 real dogfood run_record/1 receipts for LAG-M-V0.1 EC-1.
+depends_on:
+  - CHA-M-BETA
+in_scope:
+  - Sans-IO rule_scores/1 validator and fail-closed policy in hkit-core
+  - capi CLI hook wiring with explicit warning logs and event metadata
+  - Node-24 SHA-pinned GitHub Actions workflows
+  - Real dogfood run_record/1 accumulation (>= 20 receipts)
+out_of_scope:
+  - Allowing telemetry to downgrade or disable fixed security rules
+  - Publishing v0.1.0 before Wave 4 owner sign-off
+exit_criteria:
+  - id: EC-1
+    statement: Tampered rule_scores/1 attempting to weaken a security rule is rejected fail-closed while noisy non-security rules downgrade deterministically
+    metric: rule_scores_security_test_pass
+    threshold: "100%"
+    proof: cargo test --workspace and clippy -D warnings
+  - id: EC-2
+    statement: Zero unsafe, unwrap, expect, or panic in non-test Rust code and all files <= 750 lines
+    metric: rust_hygiene_pass
+    threshold: "100%"
+    proof: cargo fmt --check and cargo clippy --workspace --all-targets -- -D warnings
+nfr_tradeoffs:
+  improves:
+    - Evidence-based reduction of noisy non-security hook friction with zero security weakening
+  degrades:
+    - Slight file-read overhead when rule_scores.json is present
+  mitigation: Skip file IO cleanly when absent and fail closed on parse/IO errors.
+specs:
+  - CHA-S-007
+status: active
+related:
+  - docs/intent.md
+  - docs/vision/VISION.md
+updated: "2026-12-28"

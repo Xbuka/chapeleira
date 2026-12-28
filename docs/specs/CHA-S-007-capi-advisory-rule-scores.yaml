@@ -1,0 +1,56 @@
+schema_version: spec/1
+id: CHA-S-007
+repo: chapeleira
+app: capi
+milestone: CHA-M-V0.1
+title: Consume Advisory rule_scores/1 Fail-Closed in capi
+why: Close the mefisto -> capi feedback loop while guaranteeing fixed security rules can never be downgraded by noisy or tampered rule_scores/1 inputs.
+delivery: verified
+risk_class: medium
+owner_only: false
+depends_on:
+  - CHA-S-006
+in_scope:
+  - Sans-IO rule_scores/1 parser and fail-closed policy in hkit-core
+  - Imperative loader in hkit-cli hook_rule_scores.rs wired into dispatch_pre
+  - Unit and integration tests covering downgrade and tamper rejection
+  - Node-24 SHA-pinned ci.yml and release.yml workflows
+out_of_scope:
+  - Weakening security rules or adding a third crate
+anchors:
+  - path: crates/hkit-core/src/rule_scores.rs
+    symbol: parse_rule_scores
+    kind: function
+  - path: crates/hkit-core/src/rule_scores.rs
+    symbol: apply_rule_scores
+    kind: function
+  - path: crates/hkit-cli/src/hook_rule_scores.rs
+    symbol: apply_advisory_scores
+    kind: function
+verify_layers:
+  - unit
+  - contract
+  - security
+  - ci
+acs:
+  - id: AC-1
+    layer: security
+    statement: Tampered rule_scores/1 attempting to weaken fixed security rules is rejected fail-closed with SECURITY_TAMPER_REJECTED warning
+    oracle: Rust unit and CLI tests assert Decision::Deny preserved
+    recipe: cargo test --workspace rule_scores
+    threshold: "100% pass"
+  - id: AC-2
+    layer: unit
+    statement: Non-security noisy rules recommended for downgrade_to_warn emit advisory allow with explicit warning metadata
+    oracle: Rust unit and CLI tests assert Decision::Allow with advisory marker
+    recipe: cargo test --workspace rule_scores
+    threshold: "100% pass"
+  - id: AC-3
+    layer: ci
+    statement: fmt, clippy -D warnings, workspace tests, adapter tests, and gitleaks pass with zero warnings
+    oracle: all checks exit 0
+    recipe: cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings
+    threshold: "0 warnings"
+tasks:
+  - CHA-T-007-01
+updated: "2026-12-28"

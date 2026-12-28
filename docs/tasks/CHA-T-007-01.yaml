@@ -1,0 +1,37 @@
+schema_version: task/1
+id: CHA-T-007-01
+spec: CHA-S-007
+milestone: CHA-M-V0.1
+repo: chapeleira
+title: Add Sans-IO rule_scores/1 validator and capi hook consumer
+objective: Implement rule_scores.rs in hkit-core, wire fail-closed advisory loading into hkit-cli dispatch_pre, add tests, and pin workflow Actions to Node-24 SHAs.
+executor_hint: claude
+acs:
+  - AC-1
+  - AC-2
+  - AC-3
+anchors:
+  - path: crates/hkit-core/src/rule_scores.rs
+    symbol: apply_rule_scores
+    kind: function
+  - path: crates/hkit-cli/src/hook_rule_scores.rs
+    symbol: apply_advisory_scores
+    kind: function
+touch:
+  - crates/hkit-core/src/rule_scores.rs
+  - crates/hkit-core/src/lib.rs
+  - crates/hkit-cli/src/hook_rule_scores.rs
+  - crates/hkit-cli/src/hook_rule_scores_tests.rs
+  - crates/hkit-cli/src/hook.rs
+  - crates/hkit-cli/src/main.rs
+  - .github/workflows/ci.yml
+  - .github/workflows/release.yml
+tests_frozen: []
+verify_commands:
+  - cargo fmt --all -- --check
+  - cargo clippy --workspace --all-targets -- -D warnings
+  - cargo test --workspace
+  - mise run test-adapters
+done_when: Security tamper tests fail closed, noisy downgrade works deterministically, clippy/fmt/tests/gitleaks/actionlint all pass cleanly.
+max_diff_lines: 400
+updated: "2026-12-28"

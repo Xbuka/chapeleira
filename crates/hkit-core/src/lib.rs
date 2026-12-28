@@ -40,6 +40,7 @@ pub mod providers;
 pub mod quota;
 pub mod risk;
 pub mod route;
+pub mod rule_scores;
 pub mod shell_policy;
 mod shell_scan;
 mod shell_words;

@@ -18,6 +18,9 @@ mod hints;
 mod hints_tests;
 mod hook;
 mod hook_frozen;
+mod hook_rule_scores;
+#[cfg(test)]
+mod hook_rule_scores_tests;
 mod hook_state;
 mod indio;
 #[cfg(test)]
