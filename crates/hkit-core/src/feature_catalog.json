@@ -378,6 +378,17 @@
       "current_toggle": "HKIT_AGENT_SHIM",
       "metric": "Count of FAIL [HG-INSTALL-USER]/[HG-UNINSTALL-USER] lines in install logs.",
       "toggleable": true
+    },
+    {
+      "id": "indio_contract_store",
+      "group": "offline_tools",
+      "job": "Reads and validates Plane 1 contracts strictly from main of the configured brain repo behind a ContractStore Port.",
+      "rule_ids": ["HG-INDIO"],
+      "surface": "offline",
+      "code": ["crates/hkit-cli/src/indio.rs"],
+      "current_toggle": "none",
+      "metric": "Count of FAIL [HG-INDIO] lines for non-main refs, missing contracts, or schema violations.",
+      "toggleable": true
     }
   ]
 }

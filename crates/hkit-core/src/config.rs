@@ -36,6 +36,34 @@ const fn default_max_file_lines() -> u32 {
 const fn default_max_crates() -> u32 {
     2
 }
+fn default_brain_ref() -> String {
+    "main".to_string()
+}
+
+/// Declarative binding to the canonical Plane 1 platform brain repository.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConfig {
+    pub repo: String,
+    #[serde(rename = "ref", default = "default_brain_ref")]
+    pub git_ref: String,
+}
+
+/// Validate `owner/repo` slugs strictly (no traversal, whitespace, or extra slashes).
+pub fn is_valid_brain_repo(repo: &str) -> bool {
+    let mut parts = repo.split('/');
+    let (Some(owner), Some(name), None) = (parts.next(), parts.next(), parts.next()) else {
+        return false;
+    };
+    let valid_segment = |seg: &str| {
+        !seg.is_empty()
+            && !seg.contains("..")
+            && seg
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'_' || b == b'-')
+    };
+    valid_segment(owner) && valid_segment(name)
+}
 
 /// A path-scoped command rule from `harness.yaml`. `paths` are glob patterns
 /// matched against changed paths; `run` holds the commands to execute.
@@ -251,6 +279,9 @@ pub struct HarnessConfig {
     pub self_improvement: serde_json::Value,
     #[serde(default)]
     pub contract: ContractConfig,
+    /// Declarative Plane 1 platform brain binding (`brain.repo: Xbuka/lago`, `ref: main`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub brain: Option<BrainConfig>,
     /// SPEC-H59 AC-2/AC-3: named capability profile. When absent the effective
     /// profile resolves from `model_tier` and falls back to `local`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -444,6 +475,20 @@ pub fn validate_harness_config(cfg: &HarnessConfig) -> HookDecision {
         .is_some_and(|v| v.trim().is_empty())
     {
         return invalid_cfg("contract.vision must be non-empty when specified".to_string());
+    }
+    if let Some(brain) = &cfg.brain {
+        if !is_valid_brain_repo(&brain.repo) {
+            return invalid_cfg(format!(
+                "brain.repo '{}' must match owner/repo without traversal",
+                brain.repo
+            ));
+        }
+        if brain.git_ref != "main" {
+            return invalid_cfg(format!(
+                "brain.ref '{}' must be 'main' (indio reads strictly from main)",
+                brain.git_ref
+            ));
+        }
     }
     if let Some(reason) = validate_profile_fields(cfg) {
         return invalid_cfg(reason);

@@ -18,6 +18,7 @@ mod hints;
 mod hints_tests;
 mod hook;
 mod hook_state;
+mod indio;
 #[cfg(test)]
 mod injected_budget_tests;
 mod intel;
@@ -314,6 +315,7 @@ fn run_command(cli: Cli, mode: hkit_core::OutputMode) -> u8 {
             parent,
         }),
         Commands::Autoresearch { action } => autoresearch::run(action),
+        Commands::Indio(args) => indio::run_indio(args, mode),
         Commands::External(args) => {
             let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
             let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("hkit"));

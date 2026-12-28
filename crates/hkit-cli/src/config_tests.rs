@@ -386,6 +386,7 @@ fn h31_cfg(enabled: bool) -> HarnessConfig {
         routing_overrides: hkit_core::RoutingOverrides::default(),
         self_improvement: serde_json::Value::Null,
         contract: hkit_core::ContractConfig::default(),
+        brain: None,
         profile: None,
         model_tier: None,
         intent: None,

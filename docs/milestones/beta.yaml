@@ -40,8 +40,9 @@ nfr_tradeoffs:
   degrades:
     - Slight adapter setup step per host
   mitigation: Keep noisy rules advisory until tempo/mefisto reports false_block rates in v0.1.
-specs: []
-status: planned
+specs:
+  - CHA-S-004
+status: active
 related:
   - docs/intent.md
   - docs/vision/VISION.md

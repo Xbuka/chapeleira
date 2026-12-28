@@ -214,6 +214,21 @@
         },
         "vision": { "type": "string", "minLength": 1 }
       }
+    },
+    "brain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repo"],
+      "properties": {
+        "repo": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$"
+        },
+        "ref": {
+          "type": "string",
+          "const": "main"
+        }
+      }
     }
   },
   "$defs": {

@@ -1,0 +1,58 @@
+schema_version: task/1
+id: CHA-T-004-01
+spec: CHA-S-004
+milestone: CHA-M-BETA
+repo: chapeleira
+title: Implement BrainConfig, ContractStore Port, Git/GitHub main adapters & hkit indio CLI
+objective: Add declarative brain.repo config, Sans-IO ContractStore Port and Plane 1 fail-closed validator in hkit-core, GitMainContractStore and GitHubMainContractStore in hkit-cli, hkit indio subcommands, and full unit/contract/integration tests.
+executor_hint: claude
+acs:
+  - AC-1
+  - AC-2
+  - AC-3
+  - AC-4
+anchors:
+  - path: crates/hkit-core/src/config.rs
+    symbol: BrainConfig
+    kind: struct
+  - path: crates/hkit-core/src/indio.rs
+    symbol: ContractStore
+    kind: trait
+  - path: crates/hkit-core/src/indio_validate.rs
+    symbol: validate_store
+    kind: function
+  - path: crates/hkit-cli/src/indio.rs
+    symbol: GitMainContractStore
+    kind: struct
+  - path: crates/hkit-cli/src/indio.rs
+    symbol: run_indio
+    kind: function
+touch:
+  - .harness/config.yaml
+  - schemas/harness_config.schema.json
+  - docs/milestones/beta.yaml
+  - docs/specs/CHA-S-004-indio-read-from-main-contract-store.yaml
+  - docs/tasks/CHA-T-004-01.yaml
+  - crates/hkit-core/src/lib.rs
+  - crates/hkit-core/src/config.rs
+  - crates/hkit-core/src/config_tests.rs
+  - crates/hkit-core/src/feature_catalog.json
+  - crates/hkit-core/src/indio.rs
+  - crates/hkit-core/src/indio_validate.rs
+  - crates/hkit-core/src/indio_validate_rules.rs
+  - crates/hkit-core/src/indio_tests.rs
+  - crates/hkit-cli/src/main.rs
+  - crates/hkit-cli/src/cli.rs
+  - crates/hkit-cli/src/config_tests.rs
+  - crates/hkit-cli/src/indio.rs
+  - crates/hkit-cli/src/indio_tests.rs
+tests_frozen: []
+verify_commands:
+  - cargo fmt --all -- --check
+  - cargo clippy --workspace --all-targets -- -D warnings
+  - cargo nextest run --workspace
+  - cargo test --workspace --doc -q
+  - mise x bun@1.4.4 -- bun test adapters/
+done_when: BrainConfig and indio ContractStore tests pass, clippy passes with -D warnings, dogfood hkit indio queries Xbuka/lago main cleanly, and gitleaks reports zero leaks.
+max_diff_lines: 750
+updated: "2026-12-28"

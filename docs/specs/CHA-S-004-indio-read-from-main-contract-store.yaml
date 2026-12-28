@@ -1,0 +1,72 @@
+schema_version: spec/1
+id: CHA-S-004
+repo: chapeleira
+app: indio
+milestone: CHA-M-BETA
+title: Deterministic indio Read-from-Main CLI Behind ContractStore Port
+why: Implement the deterministic indio CLI reading strictly from main of Xbuka/lago (and optional repo main) behind a Sans-IO ContractStore Port, with declarative brain config and fail-closed Plane 1 schema validation.
+delivery: verified
+risk_class: medium
+owner_only: false
+depends_on:
+  - CHA-S-001
+in_scope:
+  - BrainConfig in HarnessConfig, harness_config.schema.json, and .harness/config.yaml declaring brain.repo Xbuka/lago and ref main
+  - Sans-IO ContractStore Port, MemoryContractStore, Plane 1 domain types, and fail-closed validator in hkit-core
+  - GitMainContractStore reading strictly from main git ref and GitHubMainContractStore fallback using gh api raw headers in hkit-cli
+  - hkit indio subcommands for spec, task, glossary, review, status, and validate with JSON and compact text output
+  - Automated unit, contract, and integration tests covering positive queries, main-only isolation, and negative fail-closed rejections
+out_of_scope:
+  - Thin MCP server adapter (deferred per LAG-ADR-001)
+  - Writing Plane 1 contracts via indio (read-only by CQRS design)
+  - Deleting local schemas/*.json files (tracked in Xbuka/chapeleira issue 8)
+anchors:
+  - path: crates/hkit-core/src/config.rs
+    symbol: BrainConfig
+    kind: struct
+  - path: crates/hkit-core/src/indio.rs
+    symbol: ContractStore
+    kind: trait
+  - path: crates/hkit-core/src/indio_validate.rs
+    symbol: validate_store
+    kind: function
+  - path: crates/hkit-cli/src/indio.rs
+    symbol: GitMainContractStore
+    kind: struct
+  - path: crates/hkit-cli/src/indio.rs
+    symbol: run_indio
+    kind: function
+verify_layers:
+  - unit
+  - integration
+  - contract
+  - schema
+  - security
+acs:
+  - id: AC-1
+    layer: unit
+    statement: BrainConfig parses brain.repo and brain.ref main, defaults ref to main, and rejects non-main refs or malformed repo slugs fail-closed
+    oracle: Rust config unit tests pass and reject invalid brain blocks
+    recipe: cargo nextest run -p hkit-core config
+    threshold: "100% pass"
+  - id: AC-2
+    layer: contract
+    statement: indio validates Plane 1 YAML fail-closed, enforcing AST anchors and rejecting line numbers, local home paths, and live running state
+    oracle: hkit-core indio tests pass all positive and negative cases
+    recipe: cargo nextest run -p hkit-core indio
+    threshold: "100% pass"
+  - id: AC-3
+    layer: integration
+    statement: GitMainContractStore reads spec, task, matched glossary terms, review policy, status, and validate strictly from main even when a feature branch or dirty working tree modifies files
+    oracle: hkit-cli indio integration tests confirm main-only reads and exit code 2 on invalid main contracts
+    recipe: cargo nextest run -p hkit-cli indio
+    threshold: "100% pass"
+  - id: AC-4
+    layer: schema
+    statement: Real dogfood hkit indio queries Xbuka/lago main cleanly and validate_adlc plus gitleaks pass with zero issues
+    oracle: exit code 0 across indio dogfood commands, validate_adlc, and gitleaks detect
+    recipe: bun scripts/validate_adlc.ts --brain ../lago . ../chapeleira ../escarlate ../tempo ../capoeira ../paje
+    threshold: "0 issues"
+tasks:
+  - CHA-T-004-01
+updated: "2026-12-28"
