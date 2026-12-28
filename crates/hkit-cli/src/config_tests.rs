@@ -387,6 +387,7 @@ fn h31_cfg(enabled: bool) -> HarnessConfig {
         self_improvement: serde_json::Value::Null,
         contract: hkit_core::ContractConfig::default(),
         brain: None,
+        sandbox: None,
         profile: None,
         model_tier: None,
         intent: None,

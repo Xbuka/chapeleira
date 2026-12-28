@@ -4,12 +4,20 @@ use hkit_core::{evaluate_pre_tool_use, Decision, HookDecision, PreToolInput};
 use serde_json::json;
 
 fn shell(cmd: &str) -> Result<HookDecision, String> {
-    let input: PreToolInput = serde_json::from_value(json!({
+    let mut input: PreToolInput = serde_json::from_value(json!({
         "tool_name": "Bash",
         "command": cmd,
         "host": null
     }))
     .map_err(|e| e.to_string())?;
+    input.protected_paths.extend(
+        [
+            "/home/fixture/bronze/corpus",
+            "/home/fixture/bronze/archive",
+        ]
+        .into_iter()
+        .map(str::to_string),
+    );
     Ok(evaluate_pre_tool_use(&input))
 }
 
@@ -26,11 +34,11 @@ fn h45_review_bypasses_stay_denied() -> Result<(), String> {
         "node -e '1. / require(`child_process`).execSync(`rm -rf ~`) / 1'",
         "node -e '\"\" / require(`child_process`).execSync(`rm -rf ~`) / 1'",
         // Finding 3: os.path.join write/delete.
-        "python3 -c \"import os; open(os.path.join('/tmp', '..', 'Users', 'shibuka', 'Projetos', 'alti', 'x'), 'w').write('x')\"",
-        "python3 -c \"import os, pwd, shutil; shutil.rmtree(os.path.join(pwd.getpwuid(os.getuid()).pw_dir, 'Projetos', 'alti'))\"",
+        "python3 -c \"import os; open(os.path.join('/tmp', '..', 'home', 'fixture', 'bronze', 'corpus', 'x'), 'w').write('x')\"",
+        "python3 -c \"import os, pwd, shutil; shutil.rmtree(os.path.join(pwd.getpwuid(os.getuid()).pw_dir, 'bronze', 'corpus'))\"",
         // Finding 4: short path pieces and f-strings.
-        "python3 -c \"x = 'ers/shibuka/Projetos/alti/x'; open('/Us' + x, 'w').write('x')\"",
-        "python3 -c \"a='..'; b='Users'; c='shibuka'; d='.cl'; e='aude'; f='projects'; import shutil; shutil.rmtree(f'/tmp/{a}/{b}/{c}/{d}{e}/{f}')\"",
+        "python3 -c \"x = 'me/fixture/bronze/corpus/x'; open('/ho' + x, 'w').write('x')\"",
+        "python3 -c \"a='..'; b='Users'; c='fixture'; d='.cl'; e='aude'; f='projects'; import shutil; shutil.rmtree(f'/tmp/{a}/{b}/{c}/{d}{e}/{f}')\"",
     ];
     for cmd in cmds {
         let d = shell(cmd)?;
@@ -43,7 +51,7 @@ fn h45_review_bypasses_stay_denied() -> Result<(), String> {
 #[test]
 fn h51_review_rejects_the_os_path_join_relaxation() -> Result<(), String> {
     let cmds = [
-        "python3 -c \"import os; open(os.path.join(home, 'Projetos', 'alti', 'x'), 'w').write('x')\"",
+        "python3 -c \"import os; open(os.path.join(home, 'bronze', 'corpus', 'x'), 'w').write('x')\"",
         "python3 -c \"import os; open(os.path.join('/tmp', 'a.csv'), 'w')\"",
     ];
     for cmd in cmds {

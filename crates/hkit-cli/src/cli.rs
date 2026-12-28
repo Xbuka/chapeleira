@@ -162,6 +162,15 @@ pub(crate) enum Commands {
     BronzeProfile {
         #[arg(long)]
         cwd: Option<PathBuf>,
+        /// Emit hardened Seatbelt rules (deny ~/.ssh & ~/.aws/credentials, restrict network if domains set).
+        #[arg(long)]
+        hardened: bool,
+        /// Exit fail-closed (code 2) when Seatbelt sandboxing is unavailable.
+        #[arg(long)]
+        fail_if_unavailable: bool,
+        /// Allowed outbound domain (repeatable; enables network-outbound denial + localhost allow).
+        #[arg(long = "allowed-domain")]
+        allowed_domains: Vec<String>,
     },
     Curate {
         #[arg(long, default_value = ".")]
@@ -268,6 +277,8 @@ pub(crate) enum Commands {
     },
     /// Query and validate Plane 1 contracts strictly from `main` (Xbuka/lago).
     Indio(IndioArgs),
+    /// Minimal AST slice intelligence: symbols, body, and callers/blast radius.
+    Viny(VinyArgs),
     /// Unknown subcommands dispatch to `hkit-<name>` plugins.
     #[command(external_subcommand)]
     External(Vec<String>),
@@ -514,6 +525,42 @@ pub(crate) enum IndioAction {
     Status,
     /// Validate Plane 1 YAML contracts strictly from `main` (fail-closed).
     Validate,
+}
+
+#[derive(Args)]
+pub(crate) struct VinyArgs {
+    #[arg(long, default_value = ".")]
+    pub(crate) repo: PathBuf,
+    /// Emit machine-readable JSON output.
+    #[arg(long)]
+    pub(crate) json: bool,
+    #[command(subcommand)]
+    pub(crate) action: VinyAction,
+}
+
+#[derive(Subcommand)]
+pub(crate) enum VinyAction {
+    /// List AST symbol anchors and signatures without line-number bloat.
+    Symbols {
+        #[arg(long)]
+        file: Option<PathBuf>,
+        #[arg(long, default_value_t = 50)]
+        limit: usize,
+    },
+    /// Return only the target symbol's source body and AST hash.
+    Body {
+        #[arg(long)]
+        file: PathBuf,
+        #[arg(long)]
+        symbol: String,
+    },
+    /// Compute direct callers, transitive callers, and blast radius for a symbol.
+    Callers {
+        #[arg(long)]
+        symbol: String,
+        #[arg(long, default_value_t = 2)]
+        depth: usize,
+    },
 }
 
 pub(crate) use crate::run::RunAgent;

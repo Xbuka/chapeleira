@@ -587,7 +587,7 @@ fn is_env_assignment_token(t: &str) -> bool {
 /// A segment with no command head (bare `KEY=value`) that names Bronze could
 /// feed a later segment through a variable. Pure assignments cannot run or
 /// redirect anything, so they are allowed unless a value is itself a protected
-/// Bronze path (e.g. `X=~/Projetos/alti`); the target being a mere ancestor
+/// Bronze path (e.g. `X=~/bronze/corpus`); the target being a mere ancestor
 /// spelling (`HOME=$HOME`) is harmless because no mutation can follow in-segment.
 pub(crate) fn check_headless_mention(
     raw_segment: &str,

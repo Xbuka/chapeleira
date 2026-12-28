@@ -22,7 +22,7 @@ version: 1
 project_name: "alti-grouper" # inline comment
 protected_paths:
   - data/
-  - '/Users/shibuka/orca/workspaces/alti/grouper'
+  - '/home/fixture/bronze/archive'
 stacks: [python]
 verify_commands:
   python:
@@ -243,6 +243,7 @@ fn test_parse_harness_config_rejects_invalid_and_unknown_fields_fail_closed() ->
         self_improvement: serde_json::Value::Null,
         contract: ContractConfig::default(),
         brain: None,
+        sandbox: None,
         profile: None,
         model_tier: None,
         intent: None,
@@ -487,6 +488,40 @@ fn brain_config_parses_defaults_and_fails_closed() -> Result<(), String> {
         assert!(
             parse_harness_config(&raw).is_err(),
             "must reject invalid brain config: {bad}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn sandbox_config_parses_camel_case_and_rejects_bad_domains() -> Result<(), String> {
+    let raw = r#"
+version: 1
+project_name: sb
+sandbox:
+  failIfUnavailable: true
+  allowedDomains: [api.github.com, "*.crates.io"]
+  stripEnv: [NPM_TOKEN]
+"#;
+    let cfg = parse_harness_config(raw)?;
+    assert_eq!(
+        cfg.sandbox,
+        Some(SandboxConfig {
+            fail_if_unavailable: true,
+            allowed_domains: vec!["api.github.com".into(), "*.crates.io".into()],
+            strip_env: vec!["NPM_TOKEN".into()],
+        })
+    );
+    for bad in [
+        "sandbox:\n  allowedDomains: [\"bad domain\"]\n",
+        "sandbox:\n  allowedDomains: [localhost]\n",
+        "sandbox:\n  stripEnv: [\"BAD-KEY\"]\n",
+        "sandbox:\n  unknownKey: true\n",
+    ] {
+        let doc = format!("version: 1\nproject_name: sb\n{bad}");
+        assert!(
+            parse_harness_config(&doc).is_err(),
+            "must reject invalid sandbox config: {bad}"
         );
     }
     Ok(())

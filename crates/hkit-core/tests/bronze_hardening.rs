@@ -107,7 +107,7 @@ fn git_in_an_ancestor_of_bronze_cannot_write() {
     for cmd in [
         "git -C /Users/u add fakebronze/x",
         "git -C /Users/u/fakebronze/.. add fakebronze/x",
-        "git -C ~ add Projetos/alti/x",
+        "git -C ~ add bronze/corpus/x",
     ] {
         assert!(denied(&bash(cmd, &[ROOT])), "{cmd}");
     }

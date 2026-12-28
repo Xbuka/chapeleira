@@ -17,5 +17,5 @@
 - **2-mistake rule:** add a line here only after an agent repeats the same mistake twice.
 
 ## Things Agents Get Wrong
-- Do not delete local `schemas/*.json` until `beta` migrates runtime test consumers to `lago`/`quilombo`.
+- Canonical Plane 1 & `run_record/1` schemas live in `Xbuka/lago/schemas/`; do not re-duplicate `run_record.schema.json` locally.
 - Run `hkit run-record` with `HKIT_CACHE=off` for honest baselines; never fabricate cost/latency numbers.

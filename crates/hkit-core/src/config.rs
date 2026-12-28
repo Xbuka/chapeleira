@@ -40,6 +40,34 @@ fn default_brain_ref() -> String {
     "main".to_string()
 }
 
+/// Declarative OS sandbox hardening policy (`failIfUnavailable`, `allowedDomains`, `stripEnv`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SandboxConfig {
+    #[serde(default, rename = "failIfUnavailable", alias = "fail_if_unavailable")]
+    pub fail_if_unavailable: bool,
+    #[serde(default, rename = "allowedDomains", alias = "allowed_domains")]
+    pub allowed_domains: Vec<String>,
+    #[serde(default, rename = "stripEnv", alias = "strip_env")]
+    pub strip_env: Vec<String>,
+}
+
+/// Validate a sandbox allowed domain (ASCII hostname or leading `*.` wildcard).
+pub fn is_valid_allowed_domain(domain: &str) -> bool {
+    let trimmed = domain.trim();
+    if trimmed.is_empty() || trimmed.len() > 253 {
+        return false;
+    }
+    let host = trimmed.strip_prefix("*.").unwrap_or(trimmed);
+    !host.is_empty()
+        && host.contains('.')
+        && !host.starts_with('.')
+        && !host.ends_with('.')
+        && host
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-')
+}
+
 /// Declarative binding to the canonical Plane 1 platform brain repository.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -282,6 +310,9 @@ pub struct HarnessConfig {
     /// Declarative Plane 1 platform brain binding (`brain.repo: Xbuka/lago`, `ref: main`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub brain: Option<BrainConfig>,
+    /// Optional OS sandbox hardening policy.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sandbox: Option<SandboxConfig>,
     /// SPEC-H59 AC-2/AC-3: named capability profile. When absent the effective
     /// profile resolves from `model_tier` and falls back to `local`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -488,6 +519,24 @@ pub fn validate_harness_config(cfg: &HarnessConfig) -> HookDecision {
                 "brain.ref '{}' must be 'main' (indio reads strictly from main)",
                 brain.git_ref
             ));
+        }
+    }
+    if let Some(sandbox) = &cfg.sandbox {
+        if let Some(bad) = sandbox
+            .allowed_domains
+            .iter()
+            .find(|d| !is_valid_allowed_domain(d))
+        {
+            return invalid_cfg(format!(
+                "sandbox.allowedDomains entry '{bad}' must be a valid domain or *.domain wildcard"
+            ));
+        }
+        if sandbox.strip_env.iter().any(|k| {
+            k.trim().is_empty() || !k.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+        }) {
+            return invalid_cfg(
+                "sandbox.stripEnv entries must be valid non-empty env var names".to_string(),
+            );
         }
     }
     if let Some(reason) = validate_profile_fields(cfg) {

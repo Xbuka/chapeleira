@@ -1,4 +1,4 @@
-cd /Users/shibuka/orca/workspaces/agent-harness/h39-orch/.storage/handoff/h39-briefs && cat > T05a.md <<'EOF'
+cd /workspace/worktrees/h39-orch/.storage/handoff/h39-briefs && cat > T05a.md <<'EOF'
 ---
 spec: SPEC-H39
 task: T05a
@@ -36,7 +36,7 @@ done_when: "each VALIDATION.md has a 'Re-pin f26bb66' section with BASE exit!=0,
 
 Contract: `docs/tasks/SPEC-H39/T05b.md`. Do not read any spec. Never edit `reference.patch`, `hidden_*`, `TASK.md` or `rubric.md`. No `opencode` CLI; never `mise run install`/`hkit install-user`, `git stash`, `--no-verify`, amend, or push.
 
-New pin: `f26bb6618f220c65cc6441c354dfb35e97269ef6` (branch `EduardoShibukawa/h39-pin-flakefix`) = the old pin `da2041c` + only the data-ml TUI flake fix. In each `harness/feature_ab/tasks/<t>/task.json` set `"pinned_commit"` to that SHA. Then for each tier `<t>` in s, m, c, z (literal paths; `git worktree remove` needs a literal path):
+New pin: `f26bb6618f220c65cc6441c354dfb35e97269ef6` (branch `fixture-user/h39-pin-flakefix`) = the old pin `da2041c` + only the data-ml TUI flake fix. In each `harness/feature_ab/tasks/<t>/task.json` set `"pinned_commit"` to that SHA. Then for each tier `<t>` in s, m, c, z (literal paths; `git worktree remove` needs a literal path):
 ```bash
 T=$PWD/harness/feature_ab/tasks/<t>
 git worktree add --detach /tmp/h39p-<t> f26bb6618f220c65cc6441c354dfb35e97269ef6
@@ -52,4 +52,4 @@ git worktree remove --force /tmp/h39p-<t>
 For `c`, set `reference_wall_s` = BASE real + VERIFY real (cold build); for s/m/z = VERIFY real. Append to each `VALIDATION.md` a section `## Re-pin f26bb66 (2026-12-02)` with the four exit codes, the `real` seconds, the HKIT last line and `margin = timeout_s / max(VERIFY real, HKIT real)` (must be >= 2.0). If BASE passes, REF fails, or HKIT fails, stop and `orca orchestration ask`.
 Commit `chore(SPEC-H39 T05b): re-pin tasks to f26bb66 (flake-free)` after `hkit verify --diff --repo .` PASS. LAST action: `orca orchestration send --type worker_done` with the SHA and per tier BASE/REF/VERIFY/HKIT exit codes, seconds and margin.
 EOF
-cd /Users/shibuka/orca/workspaces/agent-harness/h39-orch && for n in h39-t05a h39-t05b; do orca worktree create --environment local --name $n --repo id:10cd717e-6e69-4ecb-bcc9-5b43fad80fce --base-branch EduardoShibukawa/h39-orch --parent-worktree current --setup skip --json >/dev/null 2>&1; git -C ../$n log --oneline -1; done
+cd /workspace/worktrees/h39-orch && for n in h39-t05a h39-t05b; do orca worktree create --environment local --name $n --repo id:10cd717e-6e69-4ecb-bcc9-5b43fad80fce --base-branch fixture-user/h39-orch --parent-worktree current --setup skip --json >/dev/null 2>&1; git -C ../$n log --oneline -1; done

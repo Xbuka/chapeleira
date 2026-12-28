@@ -63,6 +63,9 @@ pub(crate) fn deny_push_to_bronze(input: &PreToolInput, cwd: &Path) -> Option<Ho
         .iter()
         .map(|p| (*p).into())
         .collect();
+    if let Ok(raw) = std::env::var("HKIT_PROTECTED_PATHS") {
+        protected.extend(hkit_core::parse_env_protected_paths(&raw));
+    }
     protected.extend(input.protected_paths.iter().cloned());
     for dir in push_dirs(cmd, cwd) {
         let git = dir.join(".git");

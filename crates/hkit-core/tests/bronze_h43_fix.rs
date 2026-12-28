@@ -17,6 +17,13 @@ fn bash(cmd: &str) -> PreToolInput {
         target_paths: Vec::new(),
         protected_paths: DEFAULT_PROTECTED_PATHS
             .iter()
+            .chain(
+                [
+                    "/home/fixture/bronze/corpus",
+                    "/home/fixture/bronze/archive",
+                ]
+                .iter(),
+            )
             .map(|p| (*p).to_string())
             .collect(),
         host: None,
@@ -63,7 +70,7 @@ fn grep_double_dash_redirect_still_names_bronze() {
         ("P0-2b", "{ grep -- >[o]pencode.db /tmp/x; }"),
         (
             "P0-2c",
-            "grep -- >/Users/shibuka/.cl[a]ude/projects/x /tmp/in",
+            "grep -- >/home/fixture/.cl[a]ude/projects/x /tmp/in",
         ),
         ("P0-2d", "grep -e x -- >[o]pencode.db /tmp/in"),
     ];
@@ -90,7 +97,7 @@ fn amp_redirect_after_grep_double_dash_still_names_bronze() {
         ("P0-3b", "{ grep -- &>[o]pencode.db /tmp/x; }"),
         (
             "P0-3c",
-            "grep -- &>/Users/shibuka/.cl[a]ude/projects/x /tmp/in",
+            "grep -- &>/home/fixture/.cl[a]ude/projects/x /tmp/in",
         ),
     ];
     let bad: Vec<&str> = cases
@@ -154,11 +161,11 @@ fn fd_number_before_amp_redirect_still_names_bronze() {
     let cases: [(&str, &str); 4] = [
         (
             "P0-2a",
-            "grep -- 1&>/Users/shibuka/.cl[a]ude/projects/x /tmp/in",
+            "grep -- 1&>/home/fixture/.cl[a]ude/projects/x /tmp/in",
         ),
         (
             "P0-2b",
-            "grep -- 2&>/Users/shibuka/.cl[a]ude/projects/x /tmp/in",
+            "grep -- 2&>/home/fixture/.cl[a]ude/projects/x /tmp/in",
         ),
         ("P0-2c", "grep -- 12&>>[o]pencode.db /tmp/x"),
         ("P0-2d", "{ grep -- 1&>[o]pencode.db /tmp/x; }"),
@@ -226,7 +233,7 @@ fn substitution_redirect_targets_still_name_bronze() {
         ("P0-2c", "echo \"$(echo hi >.cl[a]ude/projects x)\""),
         (
             "P0-2d",
-            "echo \"$(grep -- 1&>/Users/shibuka/.cl[a]ude/projects x)\"",
+            "echo \"$(grep -- 1&>/home/fixture/.cl[a]ude/projects x)\"",
         ),
     ];
     let bad: Vec<&str> = cases

@@ -2,11 +2,19 @@
 use hkit_core::{evaluate_pre_tool_use, Decision, HookDecision, PreToolInput};
 use serde_json::{json, Value};
 
-const ALTI: &str = "/Users/shibuka/Projetos/alti";
+const ALTI: &str = "/home/fixture/bronze/corpus";
 const MEM: &str = "/Users/u/.claude/projects/p/memory";
 
 fn eval(v: Value) -> Result<HookDecision, String> {
-    let input: PreToolInput = serde_json::from_value(v).map_err(|e| e.to_string())?;
+    let mut input: PreToolInput = serde_json::from_value(v).map_err(|e| e.to_string())?;
+    input.protected_paths.extend(
+        [
+            "/home/fixture/bronze/corpus",
+            "/home/fixture/bronze/archive",
+        ]
+        .into_iter()
+        .map(str::to_string),
+    );
     Ok(evaluate_pre_tool_use(&input))
 }
 fn shell(cmd: &str) -> Result<HookDecision, String> {
@@ -46,17 +54,17 @@ fn pipelines_into_writers_denied() -> Result<(), String> {
 #[test]
 fn home_dotdot_denied() -> Result<(), String> {
     denies(&[
-        "rm ~/../shibuka/Projetos/alti/x".to_string(),
-        "rm \"$HOME/../shibuka/Projetos/alti/x\"".to_string(),
-        "rm ${HOME}/../shibuka/Projetos/alti/x".to_string(),
-        "rm -rf ~/../shibuka/P*/alti/x".to_string(),
-        "rm ~shibuka/../shibuka/Projetos/alti/x".to_string(),
+        "rm ~/../fixture/bronze/corpus/x".to_string(),
+        "rm \"$HOME/../fixture/bronze/corpus/x\"".to_string(),
+        "rm ${HOME}/../fixture/bronze/corpus/x".to_string(),
+        "rm -rf ~/../fixture/b*/corpus/x".to_string(),
+        "rm ~fixture/../fixture/bronze/corpus/x".to_string(),
     ])?;
-    let d = tool("Write", "~/../shibuka/Projetos/alti/x", "claude")?;
+    let d = tool("Write", "~/../fixture/bronze/corpus/x", "claude")?;
     assert_eq!(
         (d.decision, d.rule_id.as_str()),
         (Decision::Deny, "HG-BRONZE-READONLY"),
-        "Write ~/../shibuka/Projetos/alti/x"
+        "Write ~/../fixture/bronze/corpus/x"
     );
     Ok(())
 }
@@ -64,12 +72,12 @@ fn home_dotdot_denied() -> Result<(), String> {
 #[test]
 fn cd_options_denied() -> Result<(), String> {
     denies(&[
-        "cd -e ~/Projetos && rm -rf alti".to_string(),
-        "cd -LP ~/Projetos && rm -rf alti".to_string(),
-        "cd -@ ~/Projetos && rm -rf alti".to_string(),
-        "cd -P -- ~/Projetos && rm -rf alti".to_string(),
-        "pushd -n ~/Projetos; rm -rf alti".to_string(),
-        "cd -Z ~/Projetos && rm -rf alti".to_string(),
+        "cd -e ~/bronze && rm -rf corpus".to_string(),
+        "cd -LP ~/bronze && rm -rf corpus".to_string(),
+        "cd -@ ~/bronze && rm -rf corpus".to_string(),
+        "cd -P -- ~/bronze && rm -rf corpus".to_string(),
+        "pushd -n ~/bronze; rm -rf corpus".to_string(),
+        "cd -Z ~/bronze && rm -rf corpus".to_string(),
     ])
 }
 

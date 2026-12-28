@@ -1,5 +1,5 @@
 {
-  "cwd": "/Users/shibuka/orca/agent-harness",
+  "cwd": "/workspace/chapeleira",
   "hook_event_name": "PreToolUse",
   "model": "gpt-5.1-codex-max",
   "permission_mode": "default",

@@ -2,12 +2,20 @@
 use hkit_core::{evaluate_pre_tool_use, Decision, HookDecision, PreToolInput};
 use serde_json::{json, Value};
 
-const ALTI: &str = "/Users/shibuka/Projetos/alti";
+const ALTI: &str = "/home/fixture/bronze/corpus";
 const DB: &str = "/Users/u/.local/share/opencode/opencode.db";
 const HINT: &str = "Use absolute paths with read-list commands (`ls <path>`, `cat <path>`, `grep -r <pat> <path>`, `find <path> …`); `cd` and loops into Bronze are not allowed.";
 
 fn eval(v: Value) -> Result<HookDecision, String> {
-    let input: PreToolInput = serde_json::from_value(v).map_err(|e| e.to_string())?;
+    let mut input: PreToolInput = serde_json::from_value(v).map_err(|e| e.to_string())?;
+    input.protected_paths.extend(
+        [
+            "/home/fixture/bronze/corpus",
+            "/home/fixture/bronze/archive",
+        ]
+        .into_iter()
+        .map(str::to_string),
+    );
     Ok(evaluate_pre_tool_use(&input))
 }
 fn shell(cmd: &str) -> Result<HookDecision, String> {

@@ -1,0 +1,64 @@
+schema_version: spec/1
+id: CHA-S-006
+repo: chapeleira
+app: viny
+milestone: CHA-M-BETA
+title: Minimal viny AST Slicing, capi RED/tests_frozen Hook, and OS Sandbox Hardening
+why: Reduce context token spend via minimal tree-sitter AST slices (symbols, body, callers/blast radius), enforce RED-first tests_frozen immutability in the pre-tool hook, and harden OS sandbox profiles and environment stripping.
+delivery: verified
+risk_class: medium
+owner_only: false
+depends_on:
+  - CHA-S-004
+in_scope:
+  - hkit viny symbols, body, and callers subcommands returning AST anchors, blake3 ast_hash, minimal bodies, and blast radius
+  - Sans-IO evaluate_frozen_test_edit and is_red_commit_subject wired into hkit hook pre via hook_frozen
+  - SandboxConfig in HarnessConfig and harness_config.schema.json (failIfUnavailable, allowedDomains, stripEnv)
+  - hardened_profile_for denying ~/.ssh and ~/.aws/credentials plus network-outbound restriction, sanitized_sandbox_env stripping GITHUB_TOKEN/GH_TOKEN, and fail-closed exit code 2
+out_of_scope:
+  - Embedded Lua runtime or LLM calls inside chapeleira
+  - Hard blocking on uncalibrated OO metrics (LCOM4, DIT, Demeter)
+anchors:
+  - path: crates/hkit-cli/src/viny.rs
+    symbol: run_viny
+    kind: function
+  - path: crates/hkit-core/src/capi.rs
+    symbol: evaluate_frozen_test_edit
+    kind: function
+  - path: crates/hkit-cli/src/hook_frozen.rs
+    symbol: gate_frozen_test_edit
+    kind: function
+  - path: crates/hkit-core/src/config.rs
+    symbol: SandboxConfig
+    kind: struct
+  - path: crates/hkit-cli/src/bronze_os.rs
+    symbol: hardened_profile_for
+    kind: function
+verify_layers:
+  - unit
+  - integration
+  - contract
+  - security
+  - schema
+acs:
+  - id: AC-1
+    layer: integration
+    statement: hkit viny returns minimal symbol indexes, isolated symbol bodies with ast_hash, and direct/transitive callers with blast radius across Rust and Python files
+    oracle: viny_symbols_body_and_callers_across_rust_and_python passes and missing symbols exit code 2
+    recipe: cargo nextest run -p hkit-cli viny
+    threshold: "100% pass"
+  - id: AC-2
+    layer: contract
+    statement: capi pre-tool hook allows editing tests_frozen before a RED commit and denies edits with HG-FROZEN-TEST after a RED commit
+    oracle: hkit-core capi and hkit-cli hook_frozen tests pass
+    recipe: cargo nextest run -p hkit-core -p hkit-cli capi frozen
+    threshold: "100% pass"
+  - id: AC-3
+    layer: security
+    statement: OS sandbox hardening parses SandboxConfig, denies ~/.ssh and ~/.aws/credentials, restricts outbound network when allowedDomains is set, strips GITHUB_TOKEN/GH_TOKEN, and exits code 2 when failIfUnavailable is set
+    oracle: config sandbox tests and bronze_os hardened_profile tests pass
+    recipe: cargo nextest run -p hkit-core -p hkit-cli sandbox hardened_profile
+    threshold: "100% pass"
+tasks:
+  - CHA-T-006-01
+updated: "2026-12-28"

@@ -2,10 +2,18 @@
 use hkit_core::{evaluate_pre_tool_use, Decision, HookDecision, PreToolInput};
 use serde_json::{json, Value};
 
-const CLAUDE_PROJECTS: &str = "/Users/shibuka/.claude/projects";
+const CLAUDE_PROJECTS: &str = "/home/fixture/.claude/projects";
 
 fn eval(v: Value) -> Result<HookDecision, String> {
-    let input: PreToolInput = serde_json::from_value(v).map_err(|e| e.to_string())?;
+    let mut input: PreToolInput = serde_json::from_value(v).map_err(|e| e.to_string())?;
+    input.protected_paths.extend(
+        [
+            "/home/fixture/bronze/corpus",
+            "/home/fixture/bronze/archive",
+        ]
+        .into_iter()
+        .map(str::to_string),
+    );
     Ok(evaluate_pre_tool_use(&input))
 }
 fn shell(cmd: &str) -> Result<HookDecision, String> {
@@ -16,7 +24,7 @@ fn shell(cmd: &str) -> Result<HookDecision, String> {
 // SPEC-H46:AC-3
 #[test]
 fn assignment_hint_contains_shell_variable() -> Result<(), String> {
-    // M=/Users/shibuka/.claude/projects; cat $M/x
+    // M=/home/fixture/.claude/projects; cat $M/x
     // This is a bare assignment feeding a later read command — the assignment
     // itself is denied and should teach the inline rewrite.
     let cmd = format!("M={CLAUDE_PROJECTS}; cat $M/x");

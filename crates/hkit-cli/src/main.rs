@@ -17,6 +17,7 @@ mod hints;
 #[cfg(test)]
 mod hints_tests;
 mod hook;
+mod hook_frozen;
 mod hook_state;
 mod indio;
 #[cfg(test)]
@@ -35,6 +36,7 @@ mod ratchet_base;
 mod scoped_receipts;
 mod slop_scope;
 mod stop_quality;
+mod viny;
 
 mod agent_shim;
 mod ast;
@@ -208,9 +210,17 @@ fn run_command(cli: Cli, mode: hkit_core::OutputMode) -> u8 {
         }),
         Commands::Attach { repo_path } => config::run_attach(&repo_path),
         Commands::Detach { repo_path } => config::run_detach(&repo_path),
-        Commands::BronzeProfile { cwd } => bronze_os::run_bronze_profile(
+        Commands::BronzeProfile {
+            cwd,
+            hardened,
+            fail_if_unavailable,
+            allowed_domains,
+        } => bronze_os::run_bronze_profile_opts(
             &cwd.or_else(|| std::env::current_dir().ok())
                 .unwrap_or_else(|| PathBuf::from(".")),
+            hardened,
+            fail_if_unavailable,
+            &allowed_domains,
         ),
         Commands::Doctor { repo } => config::run_doctor_with_mode(&repo, None, mode),
         Commands::Risk {
@@ -316,6 +326,7 @@ fn run_command(cli: Cli, mode: hkit_core::OutputMode) -> u8 {
         }),
         Commands::Autoresearch { action } => autoresearch::run(action),
         Commands::Indio(args) => indio::run_indio(args, mode),
+        Commands::Viny(args) => viny::run_viny(args, mode),
         Commands::External(args) => {
             let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
             let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("hkit"));

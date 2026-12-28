@@ -1,5 +1,5 @@
 {
-  "cwd": "/Users/shibuka/orca/agent-harness",
+  "cwd": "/workspace/chapeleira",
   "hook_event_name": "PostCompact",
   "model": "gpt-5.1-codex-max",
   "session_id": "019b0a6e-7c2d-7f10-9f21-2a5c9d4e8b31",

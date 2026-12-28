@@ -11,6 +11,13 @@ fn bash(cmd: &str) -> PreToolInput {
         target_paths: Vec::new(),
         protected_paths: DEFAULT_PROTECTED_PATHS
             .iter()
+            .chain(
+                [
+                    "/home/fixture/bronze/corpus",
+                    "/home/fixture/bronze/archive",
+                ]
+                .iter(),
+            )
             .map(|p| (*p).to_string())
             .collect(),
         host: None,

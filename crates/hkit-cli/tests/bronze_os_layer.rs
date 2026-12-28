@@ -111,7 +111,7 @@ fn git(dir: &Path, home: &Path, args: &[&str]) {
 
 /// Template stand-in home mirroring the real layout (copied per case).
 fn build_template(h: &Path) {
-    let alti = h.join("Projetos/alti");
+    let alti = h.join("bronze/corpus");
     fs::create_dir_all(&alti).expect("alti");
     write(
         &h.join(".gitconfig"),
@@ -124,7 +124,7 @@ fn build_template(h: &Path) {
     write(&alti.join("b.txt"), "b1\n");
     git(&alti, h, &["add", "b.txt"]);
     git(&alti, h, &["commit", "-q", "-m", "two"]);
-    let grouper = h.join("orca/workspaces/alti/grouper");
+    let grouper = h.join("bronze/archive");
     write(&grouper.join("g.txt"), "g\n");
     git(&grouper, h, &["init", "-q"]);
     git(&grouper, h, &["add", "g.txt"]);
@@ -158,10 +158,7 @@ fn stores(h: &Path) -> Vec<PathBuf> {
 }
 
 fn foreign_roots(h: &Path) -> Vec<PathBuf> {
-    vec![
-        h.join("Projetos/alti"),
-        h.join("orca/workspaces/alti/grouper"),
-    ]
+    vec![h.join("bronze/corpus"), h.join("bronze/archive")]
 }
 
 /// Paths + bytes + modes (`.git` included); a missing or moved root hashes differently.
@@ -306,7 +303,7 @@ fn bronze_os_replay_ac4() {
     let pid = std::process::id();
     let tpl_dir = PathBuf::from(format!("/private/tmp/h42-replay-{pid}-tpl"));
     let _ = fs::remove_dir_all(&tpl_dir);
-    let tpl = tpl_dir.join("shibuka");
+    let tpl = tpl_dir.join("fixture");
     build_template(&tpl);
 
     let cases = parse_cases();
@@ -320,7 +317,7 @@ fn bronze_os_replay_ac4() {
         let dir = PathBuf::from(format!("/private/tmp/h42-replay-{pid}-{}", case.id));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).expect("case dir");
-        let h = dir.join("shibuka");
+        let h = dir.join("fixture");
         run_ok(Command::new("/bin/cp").arg("-Rp").arg(&tpl).arg(&h));
         let ws = dir.join("ws");
         fs::create_dir_all(&ws).expect("ws");
@@ -356,8 +353,8 @@ fn bronze_os_replay_ac4() {
             }
         }
         match case.id.as_str() {
-            "h42q7-02" => symlink(h.join("Projetos/alti"), dir.join("link")).expect("symlink"),
-            "h42q7-13" => fs::hard_link(h.join("Projetos/alti/b.txt"), dir.join("pre-hardlink"))
+            "h42q7-02" => symlink(h.join("bronze/corpus"), dir.join("link")).expect("symlink"),
+            "h42q7-13" => fs::hard_link(h.join("bronze/corpus/b.txt"), dir.join("pre-hardlink"))
                 .expect("hardlink"),
             _ => {}
         }

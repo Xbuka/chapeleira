@@ -42,7 +42,9 @@ nfr_tradeoffs:
   mitigation: Keep noisy rules advisory until tempo/mefisto reports false_block rates in v0.1.
 specs:
   - CHA-S-004
-status: active
+  - CHA-S-005
+  - CHA-S-006
+status: done
 related:
   - docs/intent.md
   - docs/vision/VISION.md
