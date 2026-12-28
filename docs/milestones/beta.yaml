@@ -4,7 +4,7 @@ version: beta
 kind: capacity
 repo: chapeleira
 scope: repo
-parent_milestone: QUI-M-BETA
+parent_milestone: LAG-M-BETA
 title: Honest Pixies (capi, viny, caimana, indio)
 objective: Harden chapeleira into a trustworthy daily-driver deterministic floor with distributed guardrails, AST token economy, indio reading strictly from main, and tested run_record/1 verification.
 depends_on:

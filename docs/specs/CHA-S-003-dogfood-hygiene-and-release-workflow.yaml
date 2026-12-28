@@ -5,7 +5,7 @@ app: hkit
 milestone: CHA-M-ALPHA
 title: Dogfood Hygiene, Canonical Repo Name & Release Workflow
 why: Resolve defects surfaced during alpha dogfood (repo='.' in run_record/1, pre-existing local home paths in legacy fixture docs, synthetic secret test allowlist) and add the tag-triggered GitHub Release workflow.
-delivery: draft
+delivery: verified
 risk_class: low
 owner_only: false
 depends_on:
