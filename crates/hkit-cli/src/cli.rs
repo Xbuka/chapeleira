@@ -266,6 +266,8 @@ pub(crate) enum Commands {
         #[command(subcommand)]
         action: AutoresearchAction,
     },
+    /// Query and validate Plane 1 contracts strictly from `main` (Xbuka/lago).
+    Indio(IndioArgs),
     /// Unknown subcommands dispatch to `hkit-<name>` plugins.
     #[command(external_subcommand)]
     External(Vec<String>),
@@ -475,6 +477,43 @@ pub(crate) enum AutoresearchAction {
         #[arg(long)]
         require_isolation: bool,
     },
+}
+
+#[derive(Args)]
+pub(crate) struct IndioArgs {
+    #[arg(long, default_value = ".")]
+    pub(crate) repo: PathBuf,
+    /// Path to a local brain git repo or `owner/repo` slug (defaults to `brain.repo`).
+    #[arg(long)]
+    pub(crate) brain: Option<String>,
+    /// Query only the brain repository, skipping the target repo's `main`.
+    #[arg(long)]
+    pub(crate) brain_only: bool,
+    /// Emit machine-readable JSON output.
+    #[arg(long)]
+    pub(crate) json: bool,
+    #[command(subcommand)]
+    pub(crate) action: IndioAction,
+}
+
+#[derive(Subcommand)]
+pub(crate) enum IndioAction {
+    /// List specs or fetch a single spec (with matched glossary terms).
+    Spec { id: Option<String> },
+    /// List tasks or fetch a single task (with matched glossary terms).
+    Task { id: Option<String> },
+    /// Query the BDD domain glossary from the brain repository.
+    Glossary {
+        term: Option<String>,
+        #[arg(long)]
+        match_text: Option<String>,
+    },
+    /// Fetch the canonical review policy (`REVIEW.md`) from `main`.
+    Review,
+    /// Fetch live status (`STATUS.md`) and parsed milestones from `main`.
+    Status,
+    /// Validate Plane 1 YAML contracts strictly from `main` (fail-closed).
+    Validate,
 }
 
 pub(crate) use crate::run::RunAgent;

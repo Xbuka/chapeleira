@@ -13,6 +13,10 @@ non_goals:
 contract:
   legacy: ["SPEC-H06", "SPEC-H43"]
 
+brain:
+  repo: Xbuka/lago
+  ref: main
+
 protected_paths:
   - opencode.db
   - .claude/projects

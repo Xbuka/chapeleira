@@ -242,6 +242,7 @@ fn test_parse_harness_config_rejects_invalid_and_unknown_fields_fail_closed() ->
         routing_overrides: RoutingOverrides::default(),
         self_improvement: serde_json::Value::Null,
         contract: ContractConfig::default(),
+        brain: None,
         profile: None,
         model_tier: None,
         intent: None,
@@ -449,4 +450,44 @@ fn h44_stack_names_accept_and_reject_like_the_schema() {
             format!("version: 1\nproject_name: n\nverify_commands:\n  \"{name}\": [echo ok]\n");
         assert!(parse_harness_config(&raw).is_err(), "key {name:?}");
     }
+}
+
+#[test]
+fn brain_config_parses_defaults_and_fails_closed() -> Result<(), String> {
+    let root_yaml = include_str!("../../../.harness/config.yaml");
+    let root = parse_harness_config(root_yaml)?;
+    assert_eq!(
+        root.brain,
+        Some(BrainConfig {
+            repo: "Xbuka/lago".to_string(),
+            git_ref: "main".to_string(),
+        })
+    );
+
+    let defaulted =
+        parse_harness_config("version: 1\nproject_name: d\nbrain:\n  repo: Xbuka/lago\n")?;
+    assert_eq!(
+        defaulted.brain,
+        Some(BrainConfig {
+            repo: "Xbuka/lago".to_string(),
+            git_ref: "main".to_string(),
+        })
+    );
+
+    for bad in [
+        "brain:\n  repo: Xbuka/lago\n  ref: feat/branch\n",
+        "brain:\n  repo: Xbuka/lago\n  ref: HEAD\n",
+        "brain:\n  repo: ../lago\n",
+        "brain:\n  repo: lago\n",
+        "brain:\n  repo: a/b/c\n",
+        "brain:\n  repo: \"\"\n",
+        "brain:\n  repo: Xbuka/lago\n  extra: true\n",
+    ] {
+        let raw = format!("version: 1\nproject_name: b\n{bad}");
+        assert!(
+            parse_harness_config(&raw).is_err(),
+            "must reject invalid brain config: {bad}"
+        );
+    }
+    Ok(())
 }
