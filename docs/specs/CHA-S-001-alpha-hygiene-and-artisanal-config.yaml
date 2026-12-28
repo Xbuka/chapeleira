@@ -5,7 +5,7 @@ app: capi
 milestone: CHA-M-ALPHA
 title: Alpha Hygiene & Artisanal .harness/config.yaml
 why: Remove orphaned monorepo configs and local home paths so chapeleira dogfoods cleanly against itself without dead references.
-delivery: draft
+delivery: verified
 risk_class: low
 owner_only: false
 depends_on: []

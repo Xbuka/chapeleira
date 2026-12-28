@@ -5,7 +5,7 @@ app: caimana
 milestone: CHA-M-ALPHA
 title: Honest Tested run_record/1 & Real Counterfactual Dogfood
 why: Replace placeholder latency, hardcoded pricing path, stdout-only counterfactual verdict, and zero Rust tests in run_record.rs with a real, tested, fail-closed implementation.
-delivery: draft
+delivery: verified
 risk_class: medium
 owner_only: false
 depends_on:
