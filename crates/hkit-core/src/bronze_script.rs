@@ -161,7 +161,7 @@ fn tail_fragment(body: &str, protected: &[String]) -> bool {
 }
 
 /// A literal that can assemble into a protected path: a home/env prefix, an
-/// absolute literal that is a prefix fragment of a protected root (`'/Us' + 'ers'`,
+/// absolute literal that is a prefix fragment of a protected root (`'/ho' + 'me'`,
 /// including a bare `'/'`), or a >= 3-char tail of a protected entry. Scratch
 /// literals joined onto a temp base (`process.env.TMPDIR + '/t.sock'`, `'/tmp/' + n`)
 /// are prefix fragments of no protected root and stay allowed.
@@ -446,6 +446,13 @@ mod tests {
     fn prot() -> Vec<String> {
         DEFAULT_PROTECTED_PATHS
             .iter()
+            .chain(
+                [
+                    "/home/fixture/bronze/corpus",
+                    "/home/fixture/bronze/archive",
+                ]
+                .iter(),
+            )
             .map(|p| (*p).to_string())
             .collect()
     }
@@ -498,14 +505,14 @@ mod tests {
         use Lang::{Js, Python};
         let hits = [
             (Python, "open('open' + 'code.db')"),
-            (Python, "p = '/Us' + 'ers'"),
+            (Python, "p = '/ho' + 'me'"),
             (Python, "p = f'/tmp/{x}'"),
             (Python, "p = '/' + x"),
             (Python, "os.path.join(a, b)"),
             (Python, "bytes.fromhex('2f')"),
             (Js, "const p = `${a}/b`"),
             (Js, "process.env.HOME"),
-            (Python, "rm('X=~; rm -rf $X/Projetos/alti')"),
+            (Python, "rm('X=~; rm -rf $X/bronze/corpus')"),
         ];
         for (lang, s) in hits {
             assert_eq!(verdict(lang, s), Verdict::Protected, "{s}");
@@ -527,9 +534,9 @@ mod tests {
         }
         // Genuine Bronze references inside inline scripts stay denied.
         for cmd in [
-            r#"node -e "fs.readFileSync('/Users/shibuka/Projetos/alti/x')""#,
-            r#"node -e "const p=process.env.TMPDIR+'/Us'+'ers/shibuka'""#,
-            r#"python3 -c "p='/Us'+'ers'""#,
+            r#"node -e "fs.readFileSync('/home/fixture/bronze/corpus/x')""#,
+            r#"node -e "const p=process.env.TMPDIR+'/ho'+'me/fixture'""#,
+            r#"python3 -c "p='/ho'+'me'""#,
             r#"node -e "const p=process.env.HOME+'/x'""#,
             r#"python3 -c "import os;print(os.environ['HOME']+'/.claude/projects/x')""#,
             r#"node -e "fs.writeFileSync(process.env.TMPDIR+'/.claude/projects/y','x')""#,
@@ -580,7 +587,7 @@ mod tests {
         );
         // `grep -f` names a path, so a write through it still denies.
         assert!(denied(
-            "grep -f [o]pencode.db /tmp/x > /Users/shibuka/.claude/projects/y"
+            "grep -f [o]pencode.db /tmp/x > /home/fixture/.claude/projects/y"
         ));
         assert!(!denied("grep -e 'FAILED [^ ]*' /tmp/x"));
     }
@@ -612,14 +619,14 @@ mod tests {
         // Existing hit rows from path_assembly_markers_are_protected
         let hits = [
             (Python, "open('open' + 'code.db')"),
-            (Python, "p = '/Us' + 'ers'"),
+            (Python, "p = '/ho' + 'me'"),
             (Python, "p = f'/tmp/{x}'"),
             (Python, "p = '/' + x"),
             (Python, "os.path.join(a, b)"),
             (Python, "bytes.fromhex('2f')"),
             (Js, "const p = `${a}/b`"),
             (Js, "process.env.HOME"),
-            (Python, "rm('X=~; rm -rf $X/Projetos/alti')"),
+            (Python, "rm('X=~; rm -rf $X/bronze/corpus')"),
         ];
         // Existing clean rows from lexer_ignores_comments_and_division_and_models_prefixes
         let cleans = [

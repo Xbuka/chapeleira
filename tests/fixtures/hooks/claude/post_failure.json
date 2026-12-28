@@ -1,5 +1,5 @@
 {
-  "cwd": "/Users/shibuka/orca/agent-harness",
+  "cwd": "/workspace/chapeleira",
   "hook_event_name": "PostToolUseFailure",
   "permission_mode": "default",
   "session_id": "ctx_c159fd477f3f",

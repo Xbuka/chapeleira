@@ -9,7 +9,11 @@ fn bash(cmd: &str) -> PreToolInput {
         command: Some(cmd.into()),
         target_path: None,
         target_paths: Vec::new(),
-        protected_paths: vec!["data/".into()],
+        protected_paths: vec![
+            "data/".into(),
+            "/home/fixture/bronze/corpus".into(),
+            "/home/fixture/bronze/archive".into(),
+        ],
         host: None,
     }
 }
@@ -91,7 +95,7 @@ fn piped_read_into_interpreter_is_allowed() {
     assert_eq!(evaluate_pre_tool_use(&bash(cmd)).decision, Decision::Allow);
 }
 
-const B: &str = "/Users/shibuka/Projetos/alti";
+const B: &str = "/home/fixture/bronze/corpus";
 
 fn deny_check(cmd: &str) {
     let outcome = evaluate_pre_tool_use(&bash(cmd));
@@ -162,13 +166,17 @@ fn h10_program_text_detected_and_awk_denied() {
     ] {
         deny_check(&cmd);
     }
-    let protected = crate::bronze::collect_protected_paths(&["data/".into()]);
+    let protected = crate::bronze::collect_protected_paths(&[
+        "data/".into(),
+        "/home/fixture/bronze/corpus".into(),
+        "/home/fixture/bronze/archive".into(),
+    ]);
     for cmd in [
         format!("sed -n 'w {B}/x' /tmp/a"),
         "sed -n 'wdata/x' /tmp/a".to_string(),
         "sed -n '-e1p;wdata/x' /tmp/a".to_string(),
         "sed --expression=wdata/x /tmp/a".to_string(),
-        "sed -n '1p;w/Users/shibuka/foo/../../../../Users/shibuka/Projetos/alti/x' /tmp/in"
+        "sed -n '1p;w/home/fixture/foo/../../../../home/fixture/bronze/corpus/x' /tmp/in"
             .to_string(),
     ] {
         let tokens = crate::tokenize_shell(&cmd);
@@ -253,7 +261,7 @@ fn h10_git_without_cases_denied() {
         format!("git --git-dir {B}/.git --work-tree {B} add x"),
         "git -C r --attr-source status checkout -- data/f".to_string(),
         format!("git -C {B} worktree add --detach rel_wt"),
-        "git -C /Users/shibuka/foo/../Projetos/alti add x".to_string(),
+        "git -C /home/fixture/foo/../bronze/corpus add x".to_string(),
         "git grep -nOcat x -- data/".to_string(),
     ] {
         deny_check(&cmd);
@@ -268,11 +276,11 @@ fn h10_git_reads_allowed() {
         "git diff data/",
         "git show HEAD:data/x.csv",
         "git grep -o invoice -- data/",
-        "git -C /Users/shibuka/Projetos/alti status",
-        "git -C /Users/shibuka/Projetos/alti log --oneline",
-        "git -C /Users/shibuka/Projetos/alti worktree list",
-        "git clone --shared /Users/shibuka/Projetos/alti /tmp/c",
-        "git clone -s -q /Users/shibuka/orca/workspaces/alti/grouper /tmp/c",
+        "git -C /home/fixture/bronze/corpus status",
+        "git -C /home/fixture/bronze/corpus log --oneline",
+        "git -C /home/fixture/bronze/corpus worktree list",
+        "git clone --shared /home/fixture/bronze/corpus /tmp/c",
+        "git clone -s -q /home/fixture/bronze/archive /tmp/c",
         "git add data/x && hkit verify && git commit -m \"data/x\"",
         "git commit -m \"fix data/x loader\"",
     ] {
@@ -287,20 +295,20 @@ fn h10_git_denied_forms() {
         "git grep --op=cat x -- data/",
         "git grep --open-files-in-page=cat x -- data/",
         "git diff --ext-d data/",
-        "git -C /Users/shibuka/Projetos/alti worktree add --detach rel_wt",
-        "git -C /Users/shibuka/Projetos/alti worktree add /tmp/wt",
-        "git -C /Users/shibuka/Projetos/alti worktree add --detach /tmp/wt",
-        "git clone /Users/shibuka/Projetos/alti /tmp/c",
-        "git clone --shared /Users/shibuka/Projetos/alti /Users/shibuka/Projetos/alti/sub",
-        "git clone --shared /Users/shibuka/Projetos/alti /Users/shibuka",
-        "git clone --shared -c x=y /Users/shibuka/Projetos/alti /tmp/c",
-        "git clone --shared --separate-git-dir /Users/shibuka/Projetos/alti/.git /Users/shibuka/Projetos/alti /tmp/c",
-        "git clone --shared --reference /tmp/r /Users/shibuka/Projetos/alti /tmp/c",
-        "git clone --shared /Users/shibuka/Projetos/alti rel_dst",
-        "git push /Users/shibuka/Projetos/alti HEAD",
-        "git -C /Users/shibuka/foo/../Projetos/alti add x",
-        "git -C /Users/shibuka/Projetos/alti commit -m x",
-        "git -C /Users/shibuka/Projetos/alti -C sub log",
+        "git -C /home/fixture/bronze/corpus worktree add --detach rel_wt",
+        "git -C /home/fixture/bronze/corpus worktree add /tmp/wt",
+        "git -C /home/fixture/bronze/corpus worktree add --detach /tmp/wt",
+        "git clone /home/fixture/bronze/corpus /tmp/c",
+        "git clone --shared /home/fixture/bronze/corpus /home/fixture/bronze/corpus/sub",
+        "git clone --shared /home/fixture/bronze/corpus /home/fixture",
+        "git clone --shared -c x=y /home/fixture/bronze/corpus /tmp/c",
+        "git clone --shared --separate-git-dir /home/fixture/bronze/corpus/.git /home/fixture/bronze/corpus /tmp/c",
+        "git clone --shared --reference /tmp/r /home/fixture/bronze/corpus /tmp/c",
+        "git clone --shared /home/fixture/bronze/corpus rel_dst",
+        "git push /home/fixture/bronze/corpus HEAD",
+        "git -C /home/fixture/foo/../bronze/corpus add x",
+        "git -C /home/fixture/bronze/corpus commit -m x",
+        "git -C /home/fixture/bronze/corpus -C sub log",
         "GIT_EDITOR=vi git commit -m \"data/x\"",
     ] {
         deny_check(cmd);
@@ -313,8 +321,8 @@ fn h10_collapse_examples() {
     use crate::bronze_lex::collapse;
     for (input, want) in [
         (
-            "/Users/shibuka/foo/../Projetos/alti/x",
-            "/Users/shibuka/Projetos/alti/x",
+            "/home/fixture/foo/../bronze/corpus/x",
+            "/home/fixture/bronze/corpus/x",
         ),
         ("../x", "../x"),
         ("a//b/./c/../d", "a/b/d"),
@@ -380,7 +388,11 @@ fn h10_token_suffixes_include_slash_start() {
 fn h10_no_command_head_fails_closed() {
     // SPEC-H10:AC-1
     let tokens = vec!["FOO=data/".to_string()];
-    let protected = crate::bronze::collect_protected_paths(&["data/".into()]);
+    let protected = crate::bronze::collect_protected_paths(&[
+        "data/".into(),
+        "/home/fixture/bronze/corpus".into(),
+        "/home/fixture/bronze/archive".into(),
+    ]);
     let outcome = crate::bronze::check_protected_shell_mutation(
         "FOO=data/",
         "FOO=data/",
@@ -398,7 +410,11 @@ fn h10_no_command_head_fails_closed() {
 #[test]
 fn h10_sed_mention_requires_w_prefix() {
     // SPEC-H10:AC-1
-    let protected = crate::bronze::collect_protected_paths(&["data/".into()]);
+    let protected = crate::bronze::collect_protected_paths(&[
+        "data/".into(),
+        "/home/fixture/bronze/corpus".into(),
+        "/home/fixture/bronze/archive".into(),
+    ]);
     for cmd in [
         "sed -n 'wdata/x' /tmp/a",
         "sed -n '-e1p;wdata/x' /tmp/a",
@@ -533,9 +549,9 @@ fn h11_text_flag_values_are_not_mentions_denied() {
         "pytest data".to_string(),
         "pytest -k -- data".to_string(),
         "pytest -k data data/x.py".to_string(),
-        "pytest -k >/Users/shibuka/Projetos/alti/x foo".to_string(),
+        "pytest -k >/home/fixture/bronze/corpus/x foo".to_string(),
         "cargo test -F 2>data/x".to_string(),
-        "gh repo clone o/r -u -b /Users/shibuka/Projetos/alti/x".to_string(),
+        "gh repo clone o/r -u -b /home/fixture/bronze/corpus/x".to_string(),
         "gh pr create -t -b data/x".to_string(),
         "gh pr create --body \"$(rm -rf data)\"".to_string(),
         "uv run python -c \"open('data/x','w')\"".to_string(),
@@ -549,7 +565,7 @@ fn h11_text_flag_values_are_not_mentions_denied() {
 #[test]
 fn h18_ac1_read_only_git_forms() {
     // SPEC-H18:AC-1
-    let repo = "/Users/shibuka/Projetos/alti";
+    let repo = "/home/fixture/bronze/corpus";
     for form in [
         "worktree list 2>&1",
         "worktree list 2>/dev/null",

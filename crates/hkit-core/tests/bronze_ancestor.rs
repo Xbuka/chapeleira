@@ -3,7 +3,15 @@ use hkit_core::{evaluate_pre_tool_use, Decision, HookDecision, PreToolInput};
 use serde_json::{json, Value};
 
 fn eval(v: Value) -> Result<HookDecision, String> {
-    let input: PreToolInput = serde_json::from_value(v).map_err(|e| e.to_string())?;
+    let mut input: PreToolInput = serde_json::from_value(v).map_err(|e| e.to_string())?;
+    input.protected_paths.extend(
+        [
+            "/home/fixture/bronze/corpus",
+            "/home/fixture/bronze/archive",
+        ]
+        .into_iter()
+        .map(str::to_string),
+    );
     Ok(evaluate_pre_tool_use(&input))
 }
 fn shell(cmd: &str) -> Result<HookDecision, String> {
@@ -25,11 +33,11 @@ fn ancestor_writes_denied() -> Result<(), String> {
             "rm -rf ~/",
             "rm -rf /",
             "rm -rf $HOME",
-            "rm -rf /Users/shibuka",
-            "rm -rf /Users/shibuka/Projetos",
-            "rm -rf ~/Projetos",
-            "mv /Users/shibuka/Projetos /tmp/p",
-            "rm -rf /Users/shibuka/orca/workspaces/alti",
+            "rm -rf /home/fixture",
+            "rm -rf /home/fixture/bronze",
+            "rm -rf ~/bronze",
+            "mv /home/fixture/bronze /tmp/p",
+            "rm -rf /home/fixture/bronze",
             "rm -rf ~/.claude",
             "rm -rf ~/.claude/",
             "mv ~/.gemini ~/gem-old",
@@ -52,7 +60,7 @@ fn find_on_ancestor_with_action_denied() -> Result<(), String> {
             "find ~ -delete",
             "find ~/.claude -name '*.jsonl' -delete",
             "find / -exec rm {} \\;",
-            "find ~/Projetos -execdir rm {} +",
+            "find ~/bronze -execdir rm {} +",
             "find ~ -ok rm {} \\;",
         ],
         Decision::Deny,

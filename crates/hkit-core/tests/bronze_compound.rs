@@ -2,12 +2,20 @@
 use hkit_core::{evaluate_pre_tool_use, Decision, HookDecision, PreToolInput};
 use serde_json::json;
 
-const ALTI: &str = "/Users/shibuka/Projetos/alti";
+const ALTI: &str = "/home/fixture/bronze/corpus";
 
 fn shell(cmd: &str) -> Result<HookDecision, String> {
-    let input: PreToolInput =
+    let mut input: PreToolInput =
         serde_json::from_value(json!({"tool_name": "Bash", "command": cmd, "host": null}))
             .map_err(|e| e.to_string())?;
+    input.protected_paths.extend(
+        [
+            "/home/fixture/bronze/corpus",
+            "/home/fixture/bronze/archive",
+        ]
+        .into_iter()
+        .map(str::to_string),
+    );
     Ok(evaluate_pre_tool_use(&input))
 }
 
@@ -44,8 +52,8 @@ fn compound_pipelines_denied() -> Result<(), String> {
 #[test]
 fn substitutions_denied() -> Result<(), String> {
     denies(&[
-        "echo \"$(cd ~ && rm -rf Projetos/alti)\"".to_string(),
-        "bash -c 'echo \"$(cd ~ && rm -rf Projetos/alti)\"'".to_string(),
+        "echo \"$(cd ~ && rm -rf bronze/corpus)\"".to_string(),
+        "bash -c 'echo \"$(cd ~ && rm -rf bronze/corpus)\"'".to_string(),
         "echo \"$(rm -rf ~ && true)\"".to_string(),
     ])
 }

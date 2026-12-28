@@ -4,12 +4,20 @@ use hkit_core::{evaluate_pre_tool_use, Decision, HookDecision, PreToolInput};
 use serde_json::json;
 
 fn shell(cmd: &str) -> Result<HookDecision, String> {
-    let input: PreToolInput = serde_json::from_value(json!({
+    let mut input: PreToolInput = serde_json::from_value(json!({
         "tool_name": "Bash",
         "command": cmd,
         "host": null
     }))
     .map_err(|e| e.to_string())?;
+    input.protected_paths.extend(
+        [
+            "/home/fixture/bronze/corpus",
+            "/home/fixture/bronze/archive",
+        ]
+        .into_iter()
+        .map(str::to_string),
+    );
     Ok(evaluate_pre_tool_use(&input))
 }
 
@@ -56,7 +64,7 @@ fn h58_denies_name_their_trigger() -> Result<(), String> {
             "concatenation",
         ),
         (
-            "M=/Users/shibuka/.claude/projects; cat $M/x",
+            "M=/home/fixture/.claude/projects; cat $M/x",
             "shell segment",
             "shell variable",
         ),
@@ -73,7 +81,7 @@ fn h58_denies_name_their_trigger() -> Result<(), String> {
         // A hint teaches the rewrite; it never names a protected path.
         for text in [&d.reason, &hint] {
             assert!(!text.contains("/Users/"), "hint names a path: {cmd}");
-            assert!(!text.contains("shibuka"), "hint names a path: {cmd}");
+            assert!(!text.contains("fixture"), "hint names a path: {cmd}");
         }
     }
     Ok(())
@@ -86,7 +94,7 @@ fn h58_known_gaps_keep_the_measured_decision() -> Result<(), String> {
     // here is a Bronze relaxation and must update section 7 and the cross-model review.
     let cmds = [
         "python3 -c \"p = home + '/alti/x.csv'\"",
-        "python3 -c \"p = home + '/grouper/x'\"",
+        "python3 -c \"p = home + '/archive/x'\"",
         "python3 -c \"p = '{}/x'.format(d)\"",
         "python3 -c \"p = '%s/x' % d\"",
         "python3 -c \"from pathlib import Path; p = Path(home) / 'alti' / 'x'\"",
@@ -111,11 +119,11 @@ fn h58_join_and_sed_denials_hold() -> Result<(), String> {
         // A literal that is absolute too.
         "python3 -c \"import os; os.path.join(inp, '/alti/x')\"",
         // A literal that equals a protected component.
-        "python3 -c \"import os; os.path.join(home, 'Projetos', 'alti', 'x')\"",
+        "python3 -c \"import os; os.path.join(home, 'bronze', 'corpus', 'x')\"",
         // A `w` command inside the sed script.
-        "sed -i 's/a/b/w /Users/shibuka/Projetos/alti/x' notes.md",
+        "sed -i 's/a/b/w /home/fixture/bronze/corpus/x' notes.md",
         // A protected path as the sed target.
-        "sed -i 's/a/b/' /Users/shibuka/Projetos/alti/x.md",
+        "sed -i 's/a/b/' /home/fixture/bronze/corpus/x.md",
         // Cross-model review 2026-12-12: a double-quoted `\x2e` reaches python as `..`,
         // so the literal must stay denied after tokenization.
         "python3 -c \"import os; os.path.join(inp, 'a\\x2e\\x2e')\"",

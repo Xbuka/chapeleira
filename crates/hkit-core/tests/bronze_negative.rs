@@ -2,7 +2,7 @@
 use hkit_core::{evaluate_pre_tool_use, Decision, HookDecision, PreToolInput};
 use serde_json::{json, Value};
 
-const ALTI: &str = "/Users/shibuka/Projetos/alti";
+const ALTI: &str = "/home/fixture/bronze/corpus";
 const BRAIN: &str = "/Users/u/.gemini/antigravity-cli/brain";
 const MEM: &str = "/Users/u/.claude/projects/p/memory";
 const DB: &str = "/Users/u/.local/share/opencode/opencode.db";
@@ -10,7 +10,15 @@ const ID: &str = "0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b";
 const ID2: &str = "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d";
 
 fn eval(v: Value) -> Result<HookDecision, String> {
-    let input: PreToolInput = serde_json::from_value(v).map_err(|e| e.to_string())?;
+    let mut input: PreToolInput = serde_json::from_value(v).map_err(|e| e.to_string())?;
+    input.protected_paths.extend(
+        [
+            "/home/fixture/bronze/corpus",
+            "/home/fixture/bronze/archive",
+        ]
+        .into_iter()
+        .map(str::to_string),
+    );
     Ok(evaluate_pre_tool_use(&input))
 }
 fn file(host: Option<&str>, tool: &str, path: &str) -> Result<HookDecision, String> {

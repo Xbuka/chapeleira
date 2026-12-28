@@ -2,11 +2,19 @@
 use hkit_core::{evaluate_pre_tool_use, Decision, HookDecision, PreToolInput};
 use serde_json::{json, Value};
 
-const H: &str = "~/Projetos/alti";
-const G: &str = "~/orca/workspaces/alti/grouper";
+const H: &str = "~/bronze/corpus";
+const G: &str = "~/bronze/archive";
 
 fn eval(v: Value) -> Result<HookDecision, String> {
-    let input: PreToolInput = serde_json::from_value(v).map_err(|e| e.to_string())?;
+    let mut input: PreToolInput = serde_json::from_value(v).map_err(|e| e.to_string())?;
+    input.protected_paths.extend(
+        [
+            "/home/fixture/bronze/corpus",
+            "/home/fixture/bronze/archive",
+        ]
+        .into_iter()
+        .map(str::to_string),
+    );
     Ok(evaluate_pre_tool_use(&input))
 }
 fn shell(cmd: &str) -> Result<HookDecision, String> {
@@ -24,7 +32,7 @@ fn home_forms_denied() -> Result<(), String> {
         format!("rm \"$HOME{}/x\"", &H[1..]),
         format!("rm \"$HOME\"{}/x", &H[1..]),
         format!("rm \"{H}/x\""),
-        format!("rm ~shibuka{}/x", &H[1..]),
+        format!("rm ~fixture{}/x", &H[1..]),
         format!("cd {H} && rm x"),
         format!("git -C {H} commit -m x"),
         format!("git --git-dir={H}/.git commit -m x"),

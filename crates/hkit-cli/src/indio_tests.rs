@@ -276,5 +276,7 @@ fn indio_reads_real_sibling_lago_main_when_present() -> Result<(), String> {
     assert!(query_status(&store)?.status_markdown.contains("Boiuna"));
     let report = validate_store(&[&store]);
     assert!(report.issues.is_empty(), "lago issues: {:?}", report.issues);
+    let schema = store.read_file("schemas/run_record.schema.json")?;
+    assert!(schema.contains("run_record"));
     Ok(())
 }

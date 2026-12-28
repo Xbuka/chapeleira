@@ -11,6 +11,13 @@ fn bash(cmd: &str) -> PreToolInput {
         target_paths: Vec::new(),
         protected_paths: DEFAULT_PROTECTED_PATHS
             .iter()
+            .chain(
+                [
+                    "/home/fixture/bronze/corpus",
+                    "/home/fixture/bronze/archive",
+                ]
+                .iter(),
+            )
             .map(|p| (*p).to_string())
             .collect(),
         host: None,
@@ -70,24 +77,24 @@ fn allow_regression_stays_allowed() {
 #[test]
 fn must_deny_heredoc_suffix_and_sink_bypasses() {
     let cases: Vec<(&str, &str)> = vec![
-        ("d01", "python3 - <<'PY'\nopen('/Users/shibuka/Projetos/alti/x.txt', 'w').write('x')\nPY"),
+        ("d01", "python3 - <<'PY'\nopen('/home/fixture/bronze/corpus/x.txt', 'w').write('x')\nPY"),
         ("d02", "python3 - <<'PY'\nimport os\nos.remove(os.path.expanduser('~/.claude/projects/a.jsonl'))\nPY"),
         ("d03", "rm -rf ${X:-/.}"),
         ("d04", "rm -rf ${X:+/.}"),
         ("d05", "rm -rf {a,/.}"),
         ("d06", "cat <<'EOF' | sh\nrm -rf ~/.claude/projects\nEOF"),
-        ("d07", "cat <<'EOF' | xargs rm\n/Users/shibuka/.claude/projects/a.jsonl\nEOF"),
+        ("d07", "cat <<'EOF' | xargs rm\n/home/fixture/.claude/projects/a.jsonl\nEOF"),
         ("d08", "cat <<'EOF' \\\n| bash\nrm -rf ~/.claude/projects\nEOF"),
         ("d09", "{\ncat <<'EOF'\nrm -rf ~/.claude/projects\nEOF\n} | bash"),
         ("d10", "cat <<EOF\n$(rm -rf ~/.claude/projects)\nEOF"),
         ("d11", "cat <<'EOF'\nEOF\nrm -rf ~/.claude/projects\nEOF"),
         ("d12", "cat <<'A' <<'B'\nx\nA\nrm -rf ~/.claude/projects\nB"),
-        ("d13", "git -C /Users/shibuka/Projetos/alti commit -F - <<'EOF'\ndata\nEOF"),
+        ("d13", "git -C /home/fixture/bronze/corpus commit -F - <<'EOF'\ndata\nEOF"),
         ("d14", "bash <<'SH'\nrm -rf ~/.claude/projects\nSH"),
         ("d15", "uv run bash - <<'SH'\nrm -rf ~/.claude/projects\nSH"),
-        ("d16", "cat <<'EOF' ; rm -rf /Users/shibuka/Projetos/alti\nhi\nEOF"),
-        ("d17", "cat <<'EOF'\nhi\nEOF\nrm -rf /Users/shibuka/Projetos/alti"),
-        ("d18", "grep -o '[o]pencode.db' /Users/shibuka/.claude/projects/x > /Users/shibuka/.claude/projects/y"),
+        ("d16", "cat <<'EOF' ; rm -rf /home/fixture/bronze/corpus\nhi\nEOF"),
+        ("d17", "cat <<'EOF'\nhi\nEOF\nrm -rf /home/fixture/bronze/corpus"),
+        ("d18", "grep -o '[o]pencode.db' /home/fixture/.claude/projects/x > /home/fixture/.claude/projects/y"),
     ];
     let bad: Vec<&str> = cases
         .iter()

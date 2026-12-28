@@ -281,12 +281,20 @@ pub(crate) fn compound_git_reader(sub: &str, words: &[String], protected: &[Stri
 mod tests {
     use crate::{evaluate_pre_tool_use, Decision, PreToolInput};
 
-    const ALTI: &str = "/Users/shibuka/Projetos/alti";
+    const ALTI: &str = "/home/fixture/bronze/corpus";
 
     fn decision(cmd: &str) -> Result<Decision, String> {
-        let input: PreToolInput =
+        let mut input: PreToolInput =
             serde_json::from_value(serde_json::json!({"tool_name": "Bash", "command": cmd}))
                 .map_err(|e| e.to_string())?;
+        input.protected_paths.extend(
+            [
+                "/home/fixture/bronze/corpus",
+                "/home/fixture/bronze/archive",
+            ]
+            .into_iter()
+            .map(str::to_string),
+        );
         Ok(evaluate_pre_tool_use(&input).decision)
     }
 

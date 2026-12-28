@@ -1,9 +1,9 @@
 {
   "hookEventName": "PostToolUseFailure",
   "conversationId": "agy-conv-019b0a6e7c2d7f10",
-  "cwd": "/Users/shibuka/orca/agent-harness",
+  "cwd": "/workspace/chapeleira",
   "workspacePaths": [
-    "/Users/shibuka/orca/agent-harness"
+    "/workspace/chapeleira"
   ],
   "toolCall": {
     "id": "agy-call-2c8d0e1f",

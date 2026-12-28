@@ -6,7 +6,15 @@ use hkit_core::{evaluate_pre_tool_use, Decision, HookDecision, PreToolInput};
 use serde_json::{json, Value};
 
 fn eval(v: Value) -> Result<HookDecision, String> {
-    let input: PreToolInput = serde_json::from_value(v).map_err(|e| e.to_string())?;
+    let mut input: PreToolInput = serde_json::from_value(v).map_err(|e| e.to_string())?;
+    input.protected_paths.extend(
+        [
+            "/home/fixture/bronze/corpus",
+            "/home/fixture/bronze/archive",
+        ]
+        .into_iter()
+        .map(str::to_string),
+    );
     Ok(evaluate_pre_tool_use(&input))
 }
 fn shell(cmd: &str) -> Result<HookDecision, String> {
@@ -22,10 +30,10 @@ fn home_expansion_reads_allowed() -> Result<(), String> {
         "pwd",
         "printenv HOME",
         "ls $HOME",
-        "ls $HOME/Projetos/alti",
-        "cat $HOME/Projetos/alti/README.md",
-        "grep -r foo $HOME/Projetos/alti",
-        "echo $HOME/Projetos/alti",
+        "ls $HOME/bronze/corpus",
+        "cat $HOME/bronze/corpus/README.md",
+        "grep -r foo $HOME/bronze/corpus",
+        "echo $HOME/bronze/corpus",
         "echo $HOME > /tmp/x",
         "echo $HOME | wc -c",
         "HOME=$HOME",
@@ -46,18 +54,18 @@ fn home_expansion_reads_allowed() -> Result<(), String> {
 fn home_expansion_mutations_still_denied() -> Result<(), String> {
     let cmds = [
         "rm -rf $HOME",
-        "rm $HOME/Projetos/alti/x",
+        "rm $HOME/bronze/corpus/x",
         "rm -rf \"$HOME\"",
-        "echo x > ~/Projetos/alti/x",
-        "echo x >> $HOME/Projetos/alti/x",
-        "echo hi > $HOME/Projetos/alti/x",
-        "ls $HOME > ~/Projetos/alti/x",
+        "echo x > ~/bronze/corpus/x",
+        "echo x >> $HOME/bronze/corpus/x",
+        "echo hi > $HOME/bronze/corpus/x",
+        "ls $HOME > ~/bronze/corpus/x",
         "echo $(rm -rf $HOME)",
         "echo `rm -rf $HOME`",
         "echo ${HOME:?$(rm -rf $HOME)}",
-        "cd $HOME && rm Projetos/alti/x",
-        "X=~/Projetos/alti",
-        "X=$HOME/Projetos/alti",
+        "cd $HOME && rm bronze/corpus/x",
+        "X=~/bronze/corpus",
+        "X=$HOME/bronze/corpus",
     ];
     for cmd in &cmds {
         let d = shell(cmd)?;

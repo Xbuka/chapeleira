@@ -13,7 +13,10 @@ fn bash(cmd: &str) -> PreToolInput {
         command: Some(cmd.into()),
         target_path: None,
         target_paths: Vec::new(),
-        protected_paths: Vec::new(),
+        protected_paths: vec![
+            "/home/fixture/bronze/corpus".into(),
+            "/home/fixture/bronze/archive".into(),
+        ],
         host: None,
     }
 }
@@ -24,7 +27,10 @@ fn file(tool: &str, path: &str, command: Option<&str>) -> PreToolInput {
         command: command.map(str::to_string),
         target_path: Some(path.into()),
         target_paths: Vec::new(),
-        protected_paths: Vec::new(),
+        protected_paths: vec![
+            "/home/fixture/bronze/corpus".into(),
+            "/home/fixture/bronze/archive".into(),
+        ],
         host: None,
     }
 }
@@ -35,7 +41,11 @@ fn bronze_shell(cmd: &str) -> PreToolInput {
         command: Some(cmd.into()),
         target_path: None,
         target_paths: Vec::new(),
-        protected_paths: vec!["data/".into()],
+        protected_paths: vec![
+            "data/".into(),
+            "/home/fixture/bronze/corpus".into(),
+            "/home/fixture/bronze/archive".into(),
+        ],
         host: None,
     }
 }
@@ -363,7 +373,7 @@ fn moved_items_are_reexported_from_shell_policy() {
 fn inert_heredoc_shell_policy_allow() {
     let cases = [
         "git commit -F - <<'EOF'\nfix the data loader\nEOF",
-        "cat > /tmp/msg <<'EOF'\nmentions /Users/shibuka/Projetos/alti here\nEOF",
+        "cat > /tmp/msg <<'EOF'\nmentions /home/fixture/bronze/corpus here\nEOF",
         "git add a && hkit verify --diff && git commit -F - <<'EOF'\nfix data\nEOF",
         "cat <<-'EOF'\n\ttabbed data\n\tEOF",
         "gh pr create --body-file - <<\"EOF\"\ndata notes\nEOF",
@@ -399,17 +409,17 @@ fn inert_heredoc_shell_policy_deny() {
         "cat <<EOF\n$(rm -rf data)\nEOF",
         "xargs rm <<'EOF'\ndata\nEOF",
         "cat > data/x <<'EOF'\nhi\nEOF",
-        "cat <<'EOF' \\\n> /Users/shibuka/Projetos/alti/x\nhi\nEOF",
-        "cat <<'EOF' \\\n| bash\nrm -rf /Users/shibuka/Projetos/alti\nEOF",
-        "cat <<'EOF'; eval \"\nrm -rf /Users/shibuka/Projetos/alti\nEOF\n\"",
-        "{\ncat <<'EOF'\nrm -rf /Users/shibuka/Projetos/alti\nEOF\n} | bash",
-        "$(\ncat <<'EOF'\nrm -rf /Users/shibuka/Projetos/alti\nEOF\n)",
-        "cat # <<'EOF'\nrm -rf /Users/shibuka/Projetos/alti\nEOF",
-        "cat <<EOF\nEOF \ncat <<'X'\nEOF\nrm -rf /Users/shibuka/Projetos/alti\nX",
-        "cat '<<' ; bash <<'EOF'\nrm -rf /Users/shibuka/Projetos/alti\nEOF",
-        "bash <<'EOF'bar\nEOF\ncat <<'X'\nEOFbar\nrm -rf /Users/shibuka/Projetos/alti\nX",
-        "cat & bash <<'EOF'\nrm -rf /Users/shibuka/Projetos/alti\nEOF",
-        "cat $'\\'' ; bash -s \\' <<'EOF'\nrm -rf /Users/shibuka/Projetos/alti\nEOF",
+        "cat <<'EOF' \\\n> /home/fixture/bronze/corpus/x\nhi\nEOF",
+        "cat <<'EOF' \\\n| bash\nrm -rf /home/fixture/bronze/corpus\nEOF",
+        "cat <<'EOF'; eval \"\nrm -rf /home/fixture/bronze/corpus\nEOF\n\"",
+        "{\ncat <<'EOF'\nrm -rf /home/fixture/bronze/corpus\nEOF\n} | bash",
+        "$(\ncat <<'EOF'\nrm -rf /home/fixture/bronze/corpus\nEOF\n)",
+        "cat # <<'EOF'\nrm -rf /home/fixture/bronze/corpus\nEOF",
+        "cat <<EOF\nEOF \ncat <<'X'\nEOF\nrm -rf /home/fixture/bronze/corpus\nX",
+        "cat '<<' ; bash <<'EOF'\nrm -rf /home/fixture/bronze/corpus\nEOF",
+        "bash <<'EOF'bar\nEOF\ncat <<'X'\nEOFbar\nrm -rf /home/fixture/bronze/corpus\nX",
+        "cat & bash <<'EOF'\nrm -rf /home/fixture/bronze/corpus\nEOF",
+        "cat $'\\'' ; bash -s \\' <<'EOF'\nrm -rf /home/fixture/bronze/corpus\nEOF",
         "cat <<'EOF'\nEOF\nrm -rf data\nEOF",
         "cat <<'EOF'\ndata",
         "cat <<'EOF' > /tmp/x\ndata\nEOF",

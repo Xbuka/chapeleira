@@ -6,7 +6,7 @@
   "tool_name": "exec_command",
   "tool_input": {
     "command": "rg -n 'agent_before_settle' adapters/pi_extension.ts",
-    "SearchPath": "/Users/shibuka/orca/agent-harness/adapters"
+    "SearchPath": "/workspace/chapeleira/adapters"
   },
   "toolCall": {
     "id": "callID-pi-7f1a2b3c",
@@ -16,5 +16,5 @@
     }
   },
   "callID": "callID-pi-7f1a2b3c",
-  "cwd": "/Users/shibuka/orca/agent-harness"
+  "cwd": "/workspace/chapeleira"
 }

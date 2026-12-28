@@ -681,23 +681,20 @@ mod tests {
             agy.command.as_deref(),
             Some("rg -n 'PreToolUse' /opt/homebrew/bin/agy")
         );
-        assert_eq!(
-            agy.search_path.as_deref(),
-            Some("/Users/shibuka/orca/agent-harness")
-        );
+        assert_eq!(agy.search_path.as_deref(), Some("/workspace/chapeleira"));
         assert_eq!(agy.offset, Some(1));
         assert_eq!(agy.limit, Some(80));
         assert_eq!(
             norm(fixture!("claude", "pre_edit"))?.target_path.as_deref(),
-            Some("/Users/shibuka/orca/agent-harness/crates/hkit-core/src/hooks.rs")
+            Some("/workspace/chapeleira/crates/hkit-core/src/hooks.rs")
         );
         assert_eq!(
             norm(fixture!("agy", "pre_edit"))?.target_path.as_deref(),
-            Some("/Users/shibuka/orca/agent-harness/crates/hkit-core/src/hooks.rs")
+            Some("/workspace/chapeleira/crates/hkit-core/src/hooks.rs")
         );
         assert_eq!(
             norm(fixture!("pi", "pre_edit"))?.target_path.as_deref(),
-            Some("/Users/shibuka/orca/agent-harness/notebooks/probe.ipynb")
+            Some("/workspace/chapeleira/notebooks/probe.ipynb")
         );
         Ok(())
     }

@@ -22,7 +22,7 @@ version: 1
 project_name: "alti-grouper" # inline comment
 protected_paths:
   - data/
-  - '/Users/shibuka/orca/workspaces/alti/grouper'
+  - '/home/fixture/bronze/archive'
 stacks: [python]
 verify_commands:
   python:

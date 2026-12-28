@@ -69,13 +69,23 @@ pub use verify::*;
 
 pub const MAX_FAIL_OUTPUT_BYTES: usize = 4096;
 pub const DEFAULT_PROTECTED_PATHS: &[&str] = &[
-    "/Users/shibuka/orca/workspaces/alti/grouper",
-    "/Users/shibuka/Projetos/alti",
     "opencode.db",
     ".claude/projects",
     ".gemini/antigravity-cli/brain",
     ".pi/agent/sessions",
 ];
+
+/// Parse `HKIT_PROTECTED_PATHS`-style delimiters (`:`, `,`, newline) into deduplicated roots.
+pub fn parse_env_protected_paths(raw: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for part in raw.split([':', ',', '\n']) {
+        let cleaned = part.trim();
+        if !cleaned.is_empty() && !out.iter().any(|existing| existing == cleaned) {
+            out.push(cleaned.to_string());
+        }
+    }
+    out
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -354,7 +364,10 @@ mod tests {
             command: Some(cmd.to_string()),
             target_path: None,
             target_paths: Vec::new(),
-            protected_paths: Vec::new(),
+            protected_paths: vec![
+                "/home/fixture/bronze/corpus".into(),
+                "/home/fixture/bronze/archive".into(),
+            ],
             host: None,
         }
     }
@@ -365,9 +378,9 @@ mod tests {
             "git log -n 3",
             "git status && sed -n 1,5p Cargo.toml",
             "pytest -n auto",
-            "git -C /Users/shibuka/orca/workspaces/alti/grouper status --porcelain",
-            "git -C /Users/shibuka/orca/workspaces/alti/grouper log --oneline",
-            "git clone --shared /Users/shibuka/orca/workspaces/alti/grouper /tmp/alti-mvp1-smoke",
+            "git -C /home/fixture/bronze/archive status --porcelain",
+            "git -C /home/fixture/bronze/archive log --oneline",
+            "git clone --shared /home/fixture/bronze/archive /tmp/alti-mvp1-smoke",
             "git commit -m 'fix -n flag docs'",
         ] {
             assert_eq!(
@@ -383,8 +396,8 @@ mod tests {
             "kubectl create secret generic app --from-literal=GITHUB_TOKEN=ghp_1234567890abcdef",
             "curl -H 'Authorization: Bearer sk-abc1234567890def' https://example.com",
             "while true; do sleep 5; done",
-            "rm -rf /Users/shibuka/orca/workspaces/alti/grouper/foo",
-            "git -C /Users/shibuka/orca/workspaces/alti/grouper commit -m 'mutate bronze'",
+            "rm -rf /home/fixture/bronze/archive/foo",
+            "git -C /home/fixture/bronze/archive commit -m 'mutate bronze'",
         ] {
             let r = evaluate_pre_tool_use(&bash(bad));
             assert_eq!(r.decision, Decision::Deny, "expected Deny: {bad}");
@@ -393,9 +406,12 @@ mod tests {
         let edit = PreToolInput {
             tool_name: "Write".to_string(),
             command: None,
-            target_path: Some("/Users/shibuka/orca/workspaces/alti/grouper/README.md".to_string()),
+            target_path: Some("/home/fixture/bronze/archive/README.md".to_string()),
             target_paths: Vec::new(),
-            protected_paths: Vec::new(),
+            protected_paths: vec![
+                "/home/fixture/bronze/corpus".into(),
+                "/home/fixture/bronze/archive".into(),
+            ],
             host: None,
         };
         assert_eq!(evaluate_pre_tool_use(&edit).decision, Decision::Deny);
@@ -404,12 +420,14 @@ mod tests {
     #[test]
     fn test_inline_interpreter_guard_blocks_bronze_mutation() {
         let r = evaluate_pre_tool_use(&bash(
-            "python3 -c 'open(\"/Users/shibuka/orca/workspaces/alti/grouper/x\",\"w\")'",
+            "python3 -c 'open(\"/home/fixture/bronze/archive/x\",\"w\")'",
         ));
         assert_eq!(r.decision, Decision::Deny);
         assert_eq!(r.exit_code, 2);
         assert_eq!(r.rule_id, "HG-BRONZE-READONLY");
-        let node = evaluate_pre_tool_use(&bash("node -e \"require('fs').writeFileSync('/Users/shibuka/orca/workspaces/alti/grouper/x','')\""));
+        let node = evaluate_pre_tool_use(&bash(
+            "node -e \"require('fs').writeFileSync('/home/fixture/bronze/archive/x','')\"",
+        ));
         assert_eq!(node.decision, Decision::Deny);
         assert_eq!(node.rule_id, "HG-BRONZE-READONLY");
 

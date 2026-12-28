@@ -4,7 +4,7 @@
   "session_id": "pi-sess-019b0a6e7c2d7f10",
   "tool_name": "NotebookEdit",
   "tool_input": {
-    "notebook_path": "/Users/shibuka/orca/agent-harness/notebooks/probe.ipynb",
+    "notebook_path": "/workspace/chapeleira/notebooks/probe.ipynb",
     "new_source": "print('onda0')",
     "edit_mode": "replace"
   },
@@ -12,9 +12,9 @@
     "id": "callID-pi-9d4e5f6a",
     "name": "NotebookEdit",
     "args": {
-      "Path": "/Users/shibuka/orca/agent-harness/notebooks/probe.ipynb"
+      "Path": "/workspace/chapeleira/notebooks/probe.ipynb"
     }
   },
   "toolCallId": "callID-pi-9d4e5f6a",
-  "cwd": "/Users/shibuka/orca/agent-harness"
+  "cwd": "/workspace/chapeleira"
 }

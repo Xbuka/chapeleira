@@ -16,17 +16,21 @@ const WALK_LIMIT: usize = 12;
 pub(crate) const NESTED_PROBE_PROFILE: &str =
     "(version 1)(allow default)(deny file-write* (literal \"/private/var/empty/hkit-nested-probe\"))";
 
-/// Absolute protected roots: `harness.yaml` entries (first one within 12 dirs upward of
-/// `cwd`; absent or invalid means none) plus the absolute built-ins. Relative entries drop.
+/// Absolute protected roots: `.harness/config.yaml` / `harness.yaml` entries (first one
+/// within 12 dirs upward of `cwd`; absent or invalid means none), `HKIT_PROTECTED_PATHS`,
+/// plus any absolute built-ins. Relative entries drop.
 pub(crate) fn roots(cwd: &Path) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for dir in cwd.ancestors().take(WALK_LIMIT) {
-        if dir.join("harness.yaml").exists() {
+        if dir.join(".harness").join("config.yaml").exists() || dir.join("harness.yaml").exists() {
             if let Ok(Some(cfg)) = crate::config::load_harness_config(dir) {
                 out.extend(cfg.protected_paths);
             }
             break;
         }
+    }
+    if let Ok(raw) = std::env::var("HKIT_PROTECTED_PATHS") {
+        out.extend(hkit_core::parse_env_protected_paths(&raw));
     }
     out.extend(
         hkit_core::DEFAULT_PROTECTED_PATHS

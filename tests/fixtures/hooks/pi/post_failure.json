@@ -17,5 +17,5 @@
   "error": "1 failed, 11 passed",
   "failure_signature": "pytest FAILED data-ml/tests/test_verify_etl.py",
   "content": "FAILED test_verify_etl.py::test_mismatch",
-  "cwd": "/Users/shibuka/orca/agent-harness"
+  "cwd": "/workspace/chapeleira"
 }
