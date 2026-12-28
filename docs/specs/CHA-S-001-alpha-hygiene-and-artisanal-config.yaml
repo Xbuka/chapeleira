@@ -1,0 +1,46 @@
+schema_version: spec/1
+id: CHA-S-001
+repo: chapeleira
+app: capi
+milestone: CHA-M-ALPHA
+title: Alpha Hygiene & Artisanal .harness/config.yaml
+why: Remove orphaned monorepo configs and local home paths so chapeleira dogfoods cleanly against itself without dead references.
+delivery: draft
+risk_class: low
+owner_only: false
+depends_on: []
+in_scope:
+  - Remove orphaned .harness/apps, .harness/projects, and .harness/data-ml directories
+  - Sanitize .harness/config.yaml for chapeleira (Rust + adapters only, zero local home paths)
+  - Ensure .gitignore excludes .storage/ and target/
+  - Verify Rust and Bun adapter suites pass
+out_of_scope:
+  - Removing runtime-referenced local schemas/*.json before beta migration
+  - Enabling uncalibrated academic OO metrics
+anchors:
+  - path: .harness/config.yaml
+    symbol: verify_rules
+    kind: config_key
+  - path: .gitignore
+    symbol: ignore_rules
+    kind: section
+verify_layers:
+  - unit
+  - security
+  - ci
+acs:
+  - id: AC-1
+    layer: security
+    statement: Zero orphaned sub-configs or local home paths remain under .harness/
+    oracle: Directory check and grep return zero matches
+    recipe: Check .harness tree and grep for local home path prefix
+    threshold: "== 0"
+  - id: AC-2
+    layer: unit
+    statement: Existing Rust and Bun adapter test suites pass after cleanup
+    oracle: exit code 0 across fmt, clippy, nextest, doctest, and bun test
+    recipe: cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings && cargo nextest run --workspace && bun test adapters/
+    threshold: "100% pass"
+tasks:
+  - CHA-T-001-01
+updated: "2026-12-28"

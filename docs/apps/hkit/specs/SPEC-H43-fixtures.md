@@ -354,7 +354,7 @@ PY
 Reason: `blocked 'for' naming a protected Bronze path`
 
 ~~~~sh
-cd /Users/shibuka/orca/workspaces/agent-harness/h39-orch/.storage/handoff/h39-briefs && cat > T05a.md <<'EOF'
+cd <workspace>/agent-harness/h39-orch/.storage/handoff/h39-briefs && cat > T05a.md <<'EOF'
 ---
 spec: SPEC-H39
 task: T05a
@@ -408,7 +408,7 @@ git worktree remove --force /tmp/h39p-<t>
 For `c`, set `reference_wall_s` = BASE real + VERIFY real (cold build); for s/m/z = VERIFY real. Append to each `VALIDATION.md` a section `## Re-pin f26bb66 (2026-12-02)` with the four exit codes, the `real` seconds, the HKIT last line and `margin = timeout_s / max(VERIFY real, HKIT real)` (must be >= 2.0). If BASE passes, REF fails, or HKIT fails, stop and `orca orchestration ask`.
 Commit `chore(SPEC-H39 T05b): re-pin tasks to f26bb66 (flake-free)` after `hkit verify --diff --repo .` PASS. LAST action: `orca orchestration send --type worker_done` with the SHA and per tier BASE/REF/VERIFY/HKIT exit codes, seconds and margin.
 EOF
-cd /Users/shibuka/orca/workspaces/agent-harness/h39-orch && for n in h39-t05a h39-t05b; do orca worktree create --environment local --name $n --repo id:10cd717e-6e69-4ecb-bcc9-5b43fad80fce --base-branch EduardoShibukawa/h39-orch --parent-worktree current --setup skip --json >/dev/null 2>&1; git -C ../$n log --oneline -1; done
+cd <workspace>/agent-harness/h39-orch && for n in h39-t05a h39-t05b; do orca worktree create --environment local --name $n --repo id:10cd717e-6e69-4ecb-bcc9-5b43fad80fce --base-branch EduardoShibukawa/h39-orch --parent-worktree current --setup skip --json >/dev/null 2>&1; git -C ../$n log --oneline -1; done
 ~~~~
 
 ## F14 — coordinator:2026-12-02T10:45:29.206418+00:00 — claude (coordinator)
@@ -424,7 +424,7 @@ orca orchestration task-update --from orca_session_id:e43eeb46-8130-4e81-bf26-75
 Reason: `blocked compound or substituted command that names a protected Bronze path and runs '$d:'`
 
 ~~~~sh
-cd /Users/shibuka/orca/workspaces/agent-harness/h39-orch/.storage/feature_ab/ablation/runs && grep -l 'rc=1' m-*/hidden.txt | while read f; do d=$(dirname $f); echo "$d: $(grep -o 'FAILED [^ ]*' $f | head -2 | tr '\n' ' ')"; done
+cd <workspace>/agent-harness/h39-orch/.storage/feature_ab/ablation/runs && grep -l 'rc=1' m-*/hidden.txt | while read f; do d=$(dirname $f); echo "$d: $(grep -o 'FAILED [^ ]*' $f | head -2 | tr '\n' ' ')"; done
 ~~~~
 
 ## F16 — coordinator:2026-12-02T16:11:10.151771+00:00 — antigravity

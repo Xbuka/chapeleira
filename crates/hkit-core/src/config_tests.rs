@@ -11,7 +11,7 @@ fn test_parse_root_harness_yaml_and_full_contract() -> Result<(), String> {
     );
     if let Ok(cfg) = parsed {
         assert_eq!(cfg.version, 1);
-        assert_eq!(cfg.project_name, "agent-harness");
+        assert_eq!(cfg.project_name, "chapeleira");
         assert_eq!(cfg.quota_threshold_pct, 90);
         assert_eq!(cfg.slop_budget.max_crates, 2);
         assert!(cfg.protected_paths.iter().any(|p| p == "opencode.db"));

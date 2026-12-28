@@ -1,0 +1,50 @@
+schema_version: milestone/1
+id: CHA-M-ALPHA
+version: alpha
+kind: capacity
+repo: chapeleira
+scope: repo
+parent_milestone: QUI-M-ALPHA
+title: Live Artisanal Dogfood & Honest run_record/1
+objective: Clean orphaned monorepo configs, sanitize artisanal .harness/config.yaml, harden run_record/1 with real latency/pricing/counterfactual JSON and Rust tests, and execute real dogfood runs.
+depends_on: []
+in_scope:
+  - Remove orphaned .harness/apps/cavaco, .harness/projects/orchestrator, and .harness/data-ml configs
+  - Sanitize .harness/config.yaml for chapeleira (zero local home paths, real Rust + adapter rules)
+  - Harden crates/hkit-cli/src/run_record.rs (real elapsed latency, pricing lookup, counterfactual JSON field, explicit cache-off support)
+  - Add Rust unit/integration tests for run_record/1 and run real dogfood baseline/counterfactual verification
+out_of_scope:
+  - Deleting runtime-referenced local schemas/*.json before consumers migrate to quilombo in beta
+  - New indio read-from-main server or LLM calls
+exit_criteria:
+  - id: EC-1
+    statement: Zero orphaned monorepo sub-configs or local home paths remain in .harness/config.yaml
+    metric: orphaned_config_count
+    threshold: "== 0"
+    proof: repository tree check and grep check on .harness/
+  - id: EC-2
+    statement: Existing Rust and Bun/TS suites pass including new run_record tests
+    metric: ci_check_pass_rate
+    threshold: "100%"
+    proof: cargo fmt, clippy -D warnings, cargo nextest, doctests, and bun test adapters/
+  - id: EC-3
+    statement: Real dogfood run_record baseline and counterfactual comparison execute cleanly
+    metric: dogfood_run_record_pass
+    threshold: "100%"
+    proof: real hkit run-record execution output under gitignored .storage/evidence/
+nfr_tradeoffs:
+  improves:
+    - Immediate honest dogfood capability and clean artisanal config
+    - Real test coverage over run_record/1
+  degrades:
+    - Local runtime-referenced schemas remain temporarily until beta deduplication
+  mitigation: Sync canonical schemas/run_record.schema.json inside quilombo/schemas/.
+specs:
+  - CHA-S-001
+  - CHA-S-002
+  - CHA-S-003
+status: active
+related:
+  - docs/intent.md
+  - docs/vision/VISION.md
+updated: "2026-12-28"

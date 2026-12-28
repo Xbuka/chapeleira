@@ -1,0 +1,151 @@
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+use super::{auto_cost, compute_counterfactual, resolve_repo_name, run_run_record, RunRecordArgs};
+use serde_json::{json, Value};
+use std::env;
+use std::fs;
+use std::path::PathBuf;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+fn temp_dir(tag: &str) -> PathBuf {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let dir = env::temp_dir().join(format!("hkit-run-record-{tag}-{nanos}"));
+    fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+fn base_args(repo: PathBuf, acceptance: &str, out: PathBuf) -> RunRecordArgs {
+    RunRecordArgs {
+        repo,
+        acceptance: acceptance.to_string(),
+        attempt: 1,
+        provider: "none".to_string(),
+        model: "none".to_string(),
+        tokens_in: 0,
+        tokens_out: 0,
+        cached_tokens: 0,
+        reasoning_tokens: 0,
+        usd: 0.0,
+        latency: 0.0,
+        out: Some(out),
+        compare: None,
+        parent: None,
+    }
+}
+
+#[test]
+fn writes_valid_run_record_with_measured_latency() {
+    let dir = temp_dir("valid");
+    let out = dir.join("rec.json");
+    let code = run_run_record(base_args(dir.clone(), "true", out.clone()));
+    assert_eq!(code, 0);
+
+    let data: Value = serde_json::from_str(&fs::read_to_string(&out).unwrap()).unwrap();
+    assert_eq!(data["schema_version"], "run_record/1");
+    assert_eq!(data["verdict"], "pass");
+    assert!(data["cost"]["latency_s"].as_f64().unwrap() > 0.0);
+    assert!(data["counterfactual"].is_null());
+    assert_eq!(data["acceptance"]["exit_code"], 0);
+    assert_eq!(data["acceptance"]["sha256"].as_str().unwrap().len(), 64);
+
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn auto_cost_reads_repo_root_pricing_json() {
+    let dir = temp_dir("cost");
+    fs::write(
+        dir.join("model_pricing.json"),
+        json!({
+            "models": {
+                "test/model": {
+                    "input_per_1m": 2.0,
+                    "output_per_1m": 8.0,
+                    "cached_input_per_1m": 0.5,
+                    "reasoning_per_1m": 10.0
+                }
+            }
+        })
+        .to_string(),
+    )
+    .unwrap();
+
+    let usd = auto_cost(&dir, "test/model", 1000, 500, 200, 100);
+    // (800*2 + 200*0.5 + 500*8 + 100*10) / 1e6 = 0.0067
+    assert!((usd - 0.0067).abs() < 1e-6, "unexpected usd: {usd}");
+
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn counterfactual_verdicts_and_parent_link() {
+    let fail_base = json!({
+        "record_id": "run-0123456789ab-1",
+        "verdict": "fail",
+        "acceptance": { "exit_code": 1 }
+    });
+    let pass_base = json!({
+        "record_id": "run-0123456789ab-2",
+        "verdict": "pass",
+        "acceptance": { "exit_code": 0 }
+    });
+
+    assert_eq!(compute_counterfactual("pass", 0, &fail_base).0, "IMPROVED");
+    assert_eq!(compute_counterfactual("fail", 1, &pass_base).0, "REGRESSED");
+    assert_eq!(compute_counterfactual("pass", 0, &pass_base).0, "UNCHANGED");
+    assert_eq!(compute_counterfactual("fail", 1, &fail_base).0, "UNCHANGED");
+
+    let dir = temp_dir("cf");
+    let baseline_path = dir.join("baseline.json");
+    let after_path = dir.join("after.json");
+    assert_eq!(
+        run_run_record(base_args(dir.clone(), "exit 1", baseline_path.clone())),
+        0
+    );
+    let mut after_args = base_args(dir.clone(), "true", after_path.clone());
+    after_args.attempt = 2;
+    after_args.compare = Some(baseline_path);
+    assert_eq!(run_run_record(after_args), 0);
+
+    let after_data: Value =
+        serde_json::from_str(&fs::read_to_string(&after_path).unwrap()).unwrap();
+    let base_data: Value =
+        serde_json::from_str(&fs::read_to_string(dir.join("baseline.json")).unwrap()).unwrap();
+    assert_eq!(after_data["counterfactual"], "IMPROVED");
+    assert_eq!(after_data["parent_record_id"], base_data["record_id"]);
+
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn respects_cache_off_env() {
+    let dir = temp_dir("cacheoff");
+    let out = dir.join("rec.json");
+    env::set_var("HKIT_CACHE", "off");
+    let code = run_run_record(base_args(dir.clone(), "true", out.clone()));
+    env::remove_var("HKIT_CACHE");
+    assert_eq!(code, 0);
+
+    let data: Value = serde_json::from_str(&fs::read_to_string(&out).unwrap()).unwrap();
+    assert_eq!(data["cache_mode"], "off");
+    assert_eq!(data["verdict"], "pass");
+
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn canonicalizes_dot_repo_name() {
+    let resolved = resolve_repo_name(std::path::Path::new("."));
+    assert_ne!(resolved, ".");
+    assert!(!resolved.is_empty());
+
+    let dir = temp_dir("dotrepo");
+    let dot_child = dir.join(".");
+    let expected = dir.file_name().unwrap().to_string_lossy().to_string();
+    assert_eq!(resolve_repo_name(&dot_child), expected);
+
+    let _ = fs::remove_dir_all(&dir);
+}

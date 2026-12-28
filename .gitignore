@@ -1,3 +1,5 @@
 target/
 *.target
-target/
+.storage/
+node_modules/
+.DS_Store

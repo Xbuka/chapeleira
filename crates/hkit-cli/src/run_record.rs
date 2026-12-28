@@ -1,18 +1,15 @@
-//! Run record writer: produces one valid `run_record/1` JSON per run (SPEC-H81 AC-1..AC-4).
-//!
-//! Deterministic core: cost auto-calculation reads `data-ml/model_pricing.json` from the repo
-//! so the calculation never depends on a remote call.
+//! Run record writer producing `run_record/1` JSON with measured latency and counterfactual verdicts.
 
 #![forbid(unsafe_code)]
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use serde::Serialize;
 use serde_json::Value;
+use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::time::SystemTime;
-use std::time::UNIX_EPOCH;
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use crate::util::{format_utc_iso, git_head_sha};
 
@@ -55,6 +52,9 @@ struct RunRecord {
     cost: CostBlock,
     acceptance: AcceptanceBlock,
     verdict: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    counterfactual: Option<String>,
+    cache_mode: String,
     artifacts: Vec<ArtifactBlock>,
     parent_record_id: Option<String>,
 }
@@ -77,7 +77,6 @@ pub struct RunRecordArgs {
 }
 
 fn sha256_text(text: &str) -> String {
-    // Use shasum (standard on macOS/Linux) to avoid adding a sha2 dependency.
     let output = Command::new("sh")
         .arg("-c")
         .arg("printf '%s' \"$1\" | shasum -a 256 | cut -d' ' -f1")
@@ -106,7 +105,22 @@ fn sha256_file(path: &Path) -> Option<String> {
     }
 }
 
-fn auto_cost(
+pub(crate) fn resolve_pricing_path(repo: &Path) -> Option<PathBuf> {
+    if let Ok(explicit) = env::var("HKIT_PRICING_FILE") {
+        let p = PathBuf::from(explicit);
+        if p.is_file() {
+            return Some(p);
+        }
+    }
+    [
+        repo.join("model_pricing.json"),
+        repo.join("data-ml").join("model_pricing.json"),
+    ]
+    .into_iter()
+    .find(|candidate| candidate.is_file())
+}
+
+pub(crate) fn auto_cost(
     repo: &Path,
     model: &str,
     tokens_in: i64,
@@ -117,22 +131,20 @@ fn auto_cost(
     if model == "none" || model.is_empty() {
         return 0.0;
     }
-    let pricing_path = repo.join("data-ml").join("model_pricing.json");
-    let raw = match fs::read_to_string(&pricing_path) {
-        Ok(r) => r,
-        Err(_) => return 0.0,
+    let Some(pricing_path) = resolve_pricing_path(repo) else {
+        return 0.0;
     };
-    let parsed: Value = match serde_json::from_str(&raw) {
-        Ok(v) => v,
-        Err(_) => return 0.0,
+    let Ok(raw) = fs::read_to_string(&pricing_path) else {
+        return 0.0;
     };
-    let models = match parsed.get("models").and_then(|m| m.as_object()) {
-        Some(m) => m,
-        None => return 0.0,
+    let Ok(parsed) = serde_json::from_str::<Value>(&raw) else {
+        return 0.0;
     };
-    let p = match models.get(model) {
-        Some(p) => p,
-        None => return 0.0,
+    let Some(models) = parsed.get("models").and_then(|m| m.as_object()) else {
+        return 0.0;
+    };
+    let Some(p) = models.get(model) else {
+        return 0.0;
     };
     let input_per_1m = p
         .get("input_per_1m")
@@ -158,23 +170,69 @@ fn auto_cost(
     (usd * 1_000_000.0).round() / 1_000_000.0
 }
 
-fn run_acceptance(repo: &Path, command: &str) -> (i32, String) {
-    let started = SystemTime::now();
+pub(crate) fn run_acceptance(repo: &Path, command: &str) -> (i32, String, f64) {
+    let started = Instant::now();
     let output = Command::new("sh")
         .arg("-c")
         .arg(command)
         .current_dir(repo)
         .output();
-    let _ = started;
+    let elapsed_s = (started.elapsed().as_secs_f64() * 1_000_000.0).round() / 1_000_000.0;
     match output {
         Ok(o) => {
             let code = o.status.code().unwrap_or(-1);
             let mut combined = String::from_utf8_lossy(&o.stdout).to_string();
             combined.push_str(&String::from_utf8_lossy(&o.stderr));
-            (code, combined)
+            (code, combined, elapsed_s)
         }
-        Err(e) => (-1, format!("exec error: {e}")),
+        Err(e) => (-1, format!("exec error: {e}"), elapsed_s),
     }
+}
+
+pub(crate) fn compute_counterfactual(
+    current_verdict: &str,
+    current_exit: i32,
+    baseline: &Value,
+) -> (&'static str, String, Option<String>) {
+    let baseline_verdict = baseline
+        .get("verdict")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+    let baseline_exit = baseline
+        .get("acceptance")
+        .and_then(|a| a.get("exit_code"))
+        .and_then(|v| v.as_i64())
+        .unwrap_or(-1);
+    let baseline_id = baseline
+        .get("record_id")
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string());
+    let outcome = if current_verdict == "pass" && baseline_verdict != "pass" {
+        "IMPROVED"
+    } else if current_verdict != "pass" && baseline_verdict == "pass" {
+        "REGRESSED"
+    } else if current_exit == baseline_exit as i32 {
+        "UNCHANGED"
+    } else {
+        "CHANGED"
+    };
+    (outcome, baseline_verdict, baseline_id)
+}
+
+fn current_cache_mode() -> String {
+    match env::var("HKIT_CACHE").ok().as_deref() {
+        Some("off") | Some("0") | Some("false") => "off".to_string(),
+        _ => "on".to_string(),
+    }
+}
+
+pub(crate) fn resolve_repo_name(repo: &Path) -> String {
+    fs::canonicalize(repo)
+        .ok()
+        .and_then(|p| p.file_name().map(|n| n.to_string_lossy().to_string()))
+        .or_else(|| repo.file_name().map(|n| n.to_string_lossy().to_string()))
+        .unwrap_or_else(|| ".".to_string())
 }
 
 fn now_iso() -> String {
@@ -188,14 +246,19 @@ fn now_iso() -> String {
 pub fn run_run_record(args: RunRecordArgs) -> u8 {
     let repo = args.repo.clone();
     let sha = git_head_sha(&repo);
+    let cache_mode = current_cache_mode();
 
     let started_at = now_iso();
-    let (exit_code, output) = run_acceptance(&repo, &args.acceptance);
+    let (exit_code, output, measured_latency_s) = run_acceptance(&repo, &args.acceptance);
     let finished_at = now_iso();
 
     let verdict = if exit_code == 0 { "pass" } else { "fail" };
+    let latency_s = if args.latency > 0.0 {
+        args.latency
+    } else {
+        measured_latency_s
+    };
 
-    // cost
     let mut usd = args.usd;
     if usd == 0.0 && args.model != "none" && (args.tokens_in > 0 || args.tokens_out > 0) {
         usd = auto_cost(
@@ -208,7 +271,36 @@ pub fn run_run_record(args: RunRecordArgs) -> u8 {
         );
     }
 
-    // artifacts
+    let mut counterfactual: Option<String> = None;
+    let mut parent_record_id = args.parent.clone();
+    let mut compare_summary: Option<String> = None;
+
+    if let Some(compare_path) = &args.compare {
+        let baseline_raw = match fs::read_to_string(compare_path) {
+            Ok(r) => r,
+            Err(e) => {
+                eprintln!("FAIL [run-record] cannot read baseline: {e}");
+                return 1;
+            }
+        };
+        let baseline: Value = match serde_json::from_str(&baseline_raw) {
+            Ok(v) => v,
+            Err(e) => {
+                eprintln!("FAIL [run-record] invalid baseline JSON: {e}");
+                return 1;
+            }
+        };
+        let (outcome, baseline_verdict, baseline_id) =
+            compute_counterfactual(verdict, exit_code, &baseline);
+        counterfactual = Some(outcome.to_string());
+        if parent_record_id.is_none() {
+            parent_record_id = baseline_id;
+        }
+        compare_summary = Some(format!(
+            "counterfactual: {outcome} (baseline={baseline_verdict}, current={verdict})"
+        ));
+    }
+
     let mut artifacts = Vec::new();
     for rel in ["Cargo.toml", "AGENTS.md"] {
         let p = repo.join(rel);
@@ -227,16 +319,13 @@ pub fn run_run_record(args: RunRecordArgs) -> u8 {
     let record = RunRecord {
         schema_version: "run_record/1".to_string(),
         record_id: record_id.clone(),
-        repo: repo
-            .file_name()
-            .map(|n| n.to_string_lossy().to_string())
-            .unwrap_or_else(|| ".".to_string()),
-        sha: sha.clone(),
+        repo: resolve_repo_name(&repo),
+        sha,
         workflow: "local".to_string(),
         attempt: args.attempt,
         agent: "hkit".to_string(),
-        provider: args.provider.clone(),
-        model: args.model.clone(),
+        provider: args.provider,
+        model: args.model,
         started_at,
         finished_at,
         cost: CostBlock {
@@ -245,16 +334,18 @@ pub fn run_run_record(args: RunRecordArgs) -> u8 {
             cached_tokens: args.cached_tokens,
             reasoning_tokens: args.reasoning_tokens,
             usd,
-            latency_s: args.latency,
+            latency_s,
         },
         acceptance: AcceptanceBlock {
-            command: args.acceptance.clone(),
+            command: args.acceptance,
             exit_code,
             sha256: sha256_text(&output),
         },
         verdict: verdict.to_string(),
+        counterfactual,
+        cache_mode,
         artifacts,
-        parent_record_id: args.parent.clone(),
+        parent_record_id,
     };
 
     let json_str = match serde_json::to_string_pretty(&record) {
@@ -265,44 +356,6 @@ pub fn run_run_record(args: RunRecordArgs) -> u8 {
         }
     };
 
-    // compare mode
-    if let Some(compare_path) = &args.compare {
-        let baseline_raw = match fs::read_to_string(compare_path) {
-            Ok(r) => r,
-            Err(e) => {
-                eprintln!("FAIL [run-record] cannot read baseline: {e}");
-                return 1;
-            }
-        };
-        let baseline: Value = match serde_json::from_str(&baseline_raw) {
-            Ok(v) => v,
-            Err(e) => {
-                eprintln!("FAIL [run-record] invalid baseline JSON: {e}");
-                return 1;
-            }
-        };
-        let baseline_verdict = baseline
-            .get("verdict")
-            .and_then(|v| v.as_str())
-            .unwrap_or("");
-        let baseline_exit = baseline
-            .get("acceptance")
-            .and_then(|a| a.get("exit_code"))
-            .and_then(|v| v.as_i64())
-            .unwrap_or(-1);
-        let result = if verdict == "pass" && baseline_verdict != "pass" {
-            "IMPROVED"
-        } else if verdict != "pass" && baseline_verdict == "pass" {
-            "REGRESSED"
-        } else if exit_code == baseline_exit as i32 {
-            "UNCHANGED"
-        } else {
-            "CHANGED"
-        };
-        println!("counterfactual: {result} (baseline={baseline_verdict}, current={verdict})");
-    }
-
-    // determine output path
     let out_path = match &args.out {
         Some(p) => p.clone(),
         None => {
@@ -321,7 +374,14 @@ pub fn run_run_record(args: RunRecordArgs) -> u8 {
         return 1;
     }
 
+    if let Some(summary) = compare_summary {
+        println!("{summary}");
+    }
     println!("{json_str}");
     println!("\n# written to {}", out_path.display());
     0
 }
+
+#[cfg(test)]
+#[path = "run_record_tests.rs"]
+mod run_record_tests;
