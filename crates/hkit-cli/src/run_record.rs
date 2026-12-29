@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+use clap::ValueEnum;
 use serde::Serialize;
 use serde_json::Value;
 use std::env;
@@ -13,6 +14,24 @@ use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use crate::util::{format_utc_iso, git_head_sha};
 
+/// Cost regime of `quota_units`; values of different kinds are never summed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ValueEnum)]
+#[serde(rename_all = "snake_case")]
+#[value(rename_all = "snake_case")]
+pub enum QuotaKind {
+    Subscription,
+    MeteredUsd,
+    LocalZero,
+}
+
+/// Reject values `run_record/1` cannot hold: negative, NaN or infinite.
+pub fn parse_quota_units(raw: &str) -> Result<f64, String> {
+    match raw.parse::<f64>() {
+        Ok(v) if v.is_finite() && v >= 0.0 => Ok(v),
+        _ => Err("expected a finite number >= 0".to_string()),
+    }
+}
+
 #[derive(Debug, Clone, Serialize)]
 struct CostBlock {
     tokens_in: i64,
@@ -21,6 +40,10 @@ struct CostBlock {
     reasoning_tokens: i64,
     usd: f64,
     latency_s: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    quota_units: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    quota_kind: Option<QuotaKind>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -50,6 +73,8 @@ struct RunRecord {
     started_at: String,
     finished_at: String,
     cost: CostBlock,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    owner_interventions: Option<u64>,
     acceptance: AcceptanceBlock,
     verdict: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -74,6 +99,9 @@ pub struct RunRecordArgs {
     pub out: Option<PathBuf>,
     pub compare: Option<PathBuf>,
     pub parent: Option<String>,
+    pub owner_interventions: Option<u64>,
+    pub quota_units: Option<f64>,
+    pub quota_kind: Option<QuotaKind>,
 }
 
 fn sha256_text(text: &str) -> String {
@@ -335,7 +363,10 @@ pub fn run_run_record(args: RunRecordArgs) -> u8 {
             reasoning_tokens: args.reasoning_tokens,
             usd,
             latency_s,
+            quota_units: args.quota_units,
+            quota_kind: args.quota_kind,
         },
+        owner_interventions: args.owner_interventions,
         acceptance: AcceptanceBlock {
             command: args.acceptance,
             exit_code,

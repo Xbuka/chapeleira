@@ -1,0 +1,51 @@
+schema_version: spec/1
+id: CHA-S-009
+repo: chapeleira
+app: hkit
+milestone: CHA-M-V0.4
+title: Record Intent Metrics 3 and 4 in hkit run-record
+why: The owner-intervention and quota baseline cannot start until receipts can carry both values (ADR-009 decision 2).
+delivery: verified
+risk_class: low
+owner_only: false
+depends_on:
+  - CHA-S-002
+in_scope:
+  - Optional --owner-interventions, --quota-units and --quota-kind flags
+  - Rejection of quota units without a kind, and of negative or non-finite units
+out_of_scope:
+  - A local run_record schema mirror
+  - Automatic measurement of either metric
+anchors:
+  - path: crates/hkit-cli/src/run_record.rs
+    symbol: run_run_record
+    kind: function
+  - path: crates/hkit-cli/src/run_record.rs
+    symbol: parse_quota_units
+    kind: function
+verify_layers:
+  - unit
+  - contract
+  - ci
+acs:
+  - id: AC-1
+    layer: unit
+    statement: Omitted metrics are absent from the record, and a given zero is written as zero
+    oracle: Rust unit test over the written JSON
+    recipe: cargo test --workspace intent_metrics
+    threshold: "100% pass"
+  - id: AC-2
+    layer: contract
+    statement: --quota-units is rejected without --quota-kind, and when negative or non-finite
+    oracle: Rust CLI parse test
+    recipe: cargo test --workspace quota_flags
+    threshold: "100% pass"
+  - id: AC-3
+    layer: ci
+    statement: fmt, clippy -D warnings, workspace tests and gitleaks pass with zero warnings
+    oracle: all checks exit 0
+    recipe: cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings
+    threshold: "0 warnings"
+tasks:
+  - CHA-T-009-01
+updated: "2026-12-29"

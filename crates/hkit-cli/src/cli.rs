@@ -2,6 +2,8 @@
 #![forbid(unsafe_code)]
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 use clap::{Args, CommandFactory, Parser, Subcommand, ValueEnum};
+
+use crate::run_record::{parse_quota_units, QuotaKind};
 use hkit_core::ModelPool;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
@@ -255,6 +257,14 @@ pub(crate) enum Commands {
         compare: Option<PathBuf>,
         #[arg(long)]
         parent: Option<String>,
+        /// Owner interventions on this change; omit when unmeasured.
+        #[arg(long)]
+        owner_interventions: Option<u64>,
+        /// Quota units consumed; omit when unmeasured.
+        #[arg(long, requires = "quota_kind", value_parser = parse_quota_units)]
+        quota_units: Option<f64>,
+        #[arg(long, value_enum)]
+        quota_kind: Option<QuotaKind>,
     },
     /// Emit recomputable hkit context metrics (SPEC-H75 T04).
     Metrics {

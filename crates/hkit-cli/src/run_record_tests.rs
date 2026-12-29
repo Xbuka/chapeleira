@@ -1,6 +1,10 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use super::{auto_cost, compute_counterfactual, resolve_repo_name, run_run_record, RunRecordArgs};
+use super::{
+    auto_cost, compute_counterfactual, resolve_repo_name, run_run_record, QuotaKind, RunRecordArgs,
+};
+use crate::cli::Cli;
+use clap::Parser;
 use serde_json::{json, Value};
 use std::env;
 use std::fs;
@@ -33,6 +37,9 @@ fn base_args(repo: PathBuf, acceptance: &str, out: PathBuf) -> RunRecordArgs {
         out: Some(out),
         compare: None,
         parent: None,
+        owner_interventions: None,
+        quota_units: None,
+        quota_kind: None,
     }
 }
 
@@ -148,4 +155,52 @@ fn canonicalizes_dot_repo_name() {
     assert_eq!(resolve_repo_name(&dot_child), expected);
 
     let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn omits_unmeasured_intent_metrics_and_writes_given_ones() {
+    let dir = temp_dir("metrics");
+    let out = dir.join("rec.json");
+    let read = || -> Value { serde_json::from_str(&fs::read_to_string(&out).unwrap()).unwrap() };
+
+    assert_eq!(
+        run_run_record(base_args(dir.clone(), "true", out.clone())),
+        0
+    );
+    let data = read();
+    assert!(data.get("owner_interventions").is_none());
+    assert!(data["cost"].get("quota_units").is_none());
+    assert!(data["cost"].get("quota_kind").is_none());
+
+    let mut args = base_args(dir.clone(), "true", out.clone());
+    args.owner_interventions = Some(0);
+    args.quota_units = Some(1.5);
+    args.quota_kind = Some(QuotaKind::MeteredUsd);
+    assert_eq!(run_run_record(args), 0);
+    let data = read();
+    assert_eq!(data["owner_interventions"], 0);
+    assert_eq!(data["cost"]["quota_units"], 1.5);
+    assert_eq!(data["cost"]["quota_kind"], "metered_usd");
+
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn cli_rejects_invalid_quota_flags() {
+    let parse =
+        |extra: &[&str]| Cli::try_parse_from(["hkit", "run-record"].iter().chain(extra)).is_ok();
+    assert!(parse(&["--quota-units", "2", "--quota-kind", "local_zero"]));
+    assert!(parse(&["--quota-kind", "subscription"]));
+    assert!(!parse(&["--quota-units", "2"]));
+    assert!(!parse(&[
+        "--quota-units=-1",
+        "--quota-kind",
+        "subscription"
+    ]));
+    assert!(!parse(&[
+        "--quota-units",
+        "NaN",
+        "--quota-kind",
+        "subscription"
+    ]));
 }
