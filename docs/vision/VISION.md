@@ -109,3 +109,10 @@ sequenceDiagram
   counterfactual JSON verdict, honest `BC-1` cache-off check).
 - Keep the 2-crate discipline (`hkit-core` Sans-IO + thin CLI shell) until a measured need
   justifies any split.
+
+## Horizons
+
+| Horizon | Meaning |
+| --- | --- |
+| **V1** | Inherited hkit scope |
+| **V2** | Inherited hkit follow-ups |
