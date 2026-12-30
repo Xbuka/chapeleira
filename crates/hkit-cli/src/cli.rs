@@ -174,20 +174,6 @@ pub(crate) enum Commands {
         #[arg(long = "allowed-domain")]
         allowed_domains: Vec<String>,
     },
-    Curate {
-        #[arg(long, default_value = ".")]
-        repo: PathBuf,
-        #[arg(long)]
-        escalate_check: bool,
-        #[arg(long)]
-        digest: bool,
-        #[arg(long)]
-        bots: bool,
-        #[arg(long)]
-        approve_bots: bool,
-        #[arg(long)]
-        bots_dir: Option<PathBuf>,
-    },
     /// Idempotently sync hkit-managed tasks into `mise.toml`.
     Mise {
         #[command(subcommand)]

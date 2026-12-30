@@ -3,17 +3,16 @@ name: hkit-reflect
 description: Use when turning mined Gold evidence into evidence-backed rule or refactor proposals.
 ---
 
-# Reflect — Mine Gold, Curate Digest, Propose Rules
+# Reflect — Mine Gold, Propose Rules
 
 ## 1. Mine Gold evidence
-Refresh the medallion (Gold Parquet + `manifest.json`) read-only from Bronze, then read a focused digest:
+Refresh the medallion (Gold Parquet + `manifest.json`) read-only from Bronze, then read it:
 ```
 cd data-ml && uv run hkit-medallion --repo-dir ..
-hkit curate --digest --repo .
 ```
 
-## 2. Read the curation hotspots
-- Hotspots live under `.storage/medallion/.../gold` and `.storage/curator_hotspots.json`.
+## 2. Read the hotspots
+- Hotspots live under `.storage/medallion/.../gold`.
 - Pick the highest-rework module; cite the exact evidence row and checksum.
 
 ## 3. Form one falsifiable rule

@@ -39,4 +39,5 @@ acs:
     threshold: "0 warnings"
 tasks:
   - CHA-T-011-01
+  - CHA-T-011-02
 updated: "2026-12-30"

@@ -177,19 +177,6 @@ pub(crate) fn installed_py_tool(bin: &str) -> Option<PathBuf> {
     sibling.or_else(|| crate::find_in_path(bin))
 }
 
-/// Truncate `s` to `max` bytes at a UTF-8 boundary, then append `suffix` if truncated.
-pub(crate) fn truncate_utf8(mut s: String, max: usize, suffix: &str) -> String {
-    if s.len() <= max {
-        return s;
-    }
-    s.truncate(max);
-    while !s.is_char_boundary(s.len()) {
-        s.pop();
-    }
-    s.push_str(suffix);
-    s
-}
-
 /// Read and parse a Gold JSON projection from `gold_dir(repo)/filename`.
 pub(crate) fn read_gold_json(repo: &Path, filename: &str) -> Option<Value> {
     let raw = fs::read_to_string(gold_dir(repo).join(filename)).ok()?;

@@ -1,14 +1,12 @@
 #![forbid(unsafe_code)]
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod baseline;
-mod bots;
 mod bronze_os;
 mod claude_llm;
 mod cli;
 mod codeintel;
 mod config;
 mod contract;
-mod curate;
 mod graph;
 #[cfg(test)]
 mod graph_tests;
@@ -72,11 +70,10 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use cli::*;
 pub(crate) use util::{
     agy_allow_json, canonical_repo, collect_changed_paths, collect_repo_source_files, data_ml_dir,
-    enhanced_path, format_utc_iso, git_head_sha, gold_dir, in_comment_or_string, installed_py_tool,
-    now_epoch_secs, project_name, rel, renameable, run_cmd_bounded, run_cmd_in,
-    run_cmd_unwrapped_in, source_ext, word_match_ranges,
+    enhanced_path, format_utc_iso, git_head_sha, in_comment_or_string, installed_py_tool,
+    now_epoch_secs, rel, renameable, run_cmd_bounded, run_cmd_in, run_cmd_unwrapped_in, source_ext,
+    word_match_ranges,
 };
-pub(crate) use verify::{collect_slop_metrics, load_active_packs};
 
 /// Unix time in nanoseconds, for OTLP `startTimeUnixNano` / `endTimeUnixNano`.
 pub(crate) fn now_nanos() -> u128 {
@@ -239,25 +236,6 @@ fn run_command(cli: Cli, mode: hkit_core::OutputMode) -> u8 {
             },
             mode,
         ),
-        Commands::Curate {
-            repo,
-            escalate_check,
-            digest,
-            bots: bots_flag,
-            approve_bots,
-            bots_dir,
-        } => {
-            let dir = bots_dir.unwrap_or_else(bots::default_bots_dir);
-            if approve_bots {
-                bots::run_approve(&repo, &dir)
-            } else if bots_flag {
-                bots::run_bots(&repo, &dir)
-            } else if digest {
-                curate::run_curate_digest(&repo)
-            } else {
-                route::run_curate(&repo, escalate_check)
-            }
-        }
         Commands::Graph {
             repo,
             json,

@@ -1,8 +1,7 @@
 //! Sans-IO model routing, escalation policy, and Laya calibration evaluation.
 
 use crate::{
-    DiscoveredModel, HookDecision, LayaDecision, LayaWeights, ModelPool, QuotaCheck, RouteError,
-    RouteSelection,
+    DiscoveredModel, LayaDecision, LayaWeights, ModelPool, QuotaCheck, RouteError, RouteSelection,
 };
 
 mod scoring;
@@ -238,34 +237,10 @@ pub fn quota_provider_available(quota: &[QuotaCheck], provider: &str) -> bool {
     }
 }
 
-/// Flag token-tax hotspots for de-slopping with human review; auto-merge is prohibited.
-pub fn evaluate_curation_hotspot(
-    pain_score: u64,
-    rework_count: u64,
-    file_lines: u32,
-    max_file_lines: u32,
-) -> HookDecision {
-    if pain_score >= 100 || rework_count >= 10 || file_lines > max_file_lines {
-        return HookDecision::deny(
-            "HG-CURATE-HOTSPOT",
-            format!(
-                "token-tax hotspot detected (pain={pain_score}, rework={rework_count}, lines={file_lines})"
-            ),
-            "Schedule surgical de-slop / module split with human review; auto-merge is prohibited.",
-        );
-    }
-    HookDecision::allow(
-        "HG-CURATE-OK",
-        format!(
-            "module within token-tax thresholds (pain={pain_score}, rework={rework_count}, lines={file_lines})"
-        ),
-    )
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Decision, QuotaCheck};
+    use crate::QuotaCheck;
 
     fn dm(provider: &str, slug: &str, tier: u8, cost: u8) -> DiscoveredModel {
         DiscoveredModel {
@@ -401,7 +376,7 @@ mod tests {
     }
 
     #[test]
-    fn test_evaluate_escalation_policy_and_curation_hotspot() -> Result<(), String> {
+    fn test_evaluate_escalation_policy() -> Result<(), String> {
         assert_eq!(
             evaluate_escalation_policy(ModelPool::FastScout, 2, 0, false),
             ModelPool::BulkCoder
@@ -421,22 +396,6 @@ mod tests {
         assert_eq!(
             evaluate_escalation_policy(ModelPool::FrontierReasoner, 9, 99, true),
             ModelPool::FrontierReasoner
-        );
-        assert_eq!(
-            evaluate_curation_hotspot(100, 0, 100, 800).decision,
-            Decision::Deny
-        );
-        assert_eq!(
-            evaluate_curation_hotspot(0, 10, 100, 800).decision,
-            Decision::Deny
-        );
-        assert_eq!(
-            evaluate_curation_hotspot(0, 0, 801, 800).decision,
-            Decision::Deny
-        );
-        assert_eq!(
-            evaluate_curation_hotspot(99, 9, 800, 800).decision,
-            Decision::Allow
         );
         Ok(())
     }
