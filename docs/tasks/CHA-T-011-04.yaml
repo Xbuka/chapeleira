@@ -3,8 +3,8 @@ id: CHA-T-011-04
 spec: CHA-S-011
 milestone: CHA-M-V0.4
 repo: chapeleira
-title: Remove the run lifecycle, process profiler and agent shims
-objective: Delete run start, end and worker-env, ptop and the shim installer; keep run wrap as a pass-through and restore binaries shimmed by earlier releases.
+title: Remove the run lifecycle and process profiler
+objective: Delete run start, end and worker-env and ptop; keep run wrap as a pass-through and make the agent shim start the real binary directly under the same Bronze OS profile.
 executor_hint: claude
 acs:
   - AC-1
@@ -15,8 +15,7 @@ anchors:
     kind: enum
 touch:
   - crates/hkit-cli/src/run_wrap.rs
-  - crates/hkit-cli/src/agent_shim.rs
-  - crates/hkit-cli/src/user_adapters.rs
+  - adapters/agent_shim.ts
   - crates/hkit-cli/src/cli.rs
   - crates/hkit-cli/src/main.rs
   - adapters/opencode_plugin.ts
@@ -25,6 +24,6 @@ verify_commands:
   - cargo fmt --all -- --check
   - cargo clippy --workspace --all-targets -- -D warnings
   - cargo test --workspace
-done_when: Installed shims still launch their agents, install-user and uninstall-user remove them, and checks are clean; the line budget counts added lines.
+done_when: Old and new shims start their agents, the Bronze OS layer is unchanged, and checks are clean; the line budget counts added lines.
 max_diff_lines: 750
 updated: "2026-12-30"

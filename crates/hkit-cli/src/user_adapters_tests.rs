@@ -84,15 +84,14 @@ fn test_doctor_adapters_detects_user_level_installs_and_succeeds() {
     );
     assert_eq!(run_install_user(Some(&home)), 0);
     assert!(
-        !home.join(".opencode/bin/opencode.real").exists(),
-        "install must not shim the opencode binary"
+        home.join(".opencode/bin/opencode.real").exists(),
+        "install must rename the real opencode binary"
     );
 
     let adapters = doctor_adapters(&repo, Some(&home));
-    for key in ["opencode", "pi", "user_hooks"] {
+    for key in ["opencode", "pi", "user_hooks", "opencode_shim"] {
         assert_eq!(adapters[key], serde_json::json!(true), "{key} must be true");
     }
-    assert_eq!(adapters["opencode_shim"], serde_json::json!(false));
     assert_eq!(crate::config::run_doctor_with(&repo, Some(&home)), 0);
     let _ = fs::remove_dir_all(&repo);
     let _ = fs::remove_dir_all(&home);

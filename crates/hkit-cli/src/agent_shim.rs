@@ -1,14 +1,21 @@
-//! Legacy host shims for PATH agents (opencode, claude, codex, pi, dsh). Earlier
-//! releases installed them; this finds them and puts the real binaries back.
+//! Install of host-level trace shims for PATH agents (opencode, claude, codex, pi, dsh)
+//! from the single parameterized TypeScript template `adapters/agent_shim.ts`.
+//! Install context is fail-closed; each shim itself is fail-open at runtime.
 #![forbid(unsafe_code)]
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 use std::fs;
 use std::path::{Path, PathBuf};
 
+const AGENT_SHIM_TEMPLATE: &str = include_str!("../../../adapters/agent_shim.ts");
 /// Homebrew bin dirs probed in order for agents installed outside `$HOME` (pi, dsh).
 const BREW_BIN_CANDIDATES: [&str; 2] = ["/opt/homebrew/bin", "/usr/local/bin"];
 /// Env override for the brew bin dir (custom prefixes / sandboxed smoke tests).
 const BREW_BIN_DIR_ENV: &str = "HKIT_BREW_BIN_DIR";
+/// Override for the bun runtime used in the installed shim shebang. A concrete
+/// path is baked in because `env bun` resolves to a mise shim that fails outside
+/// a mise-pinned cwd, which would break the shim's fail-open contract.
+const BUN_BIN_ENV: &str = "HKIT_BUN_BIN";
+
 /// One agent to shim: `name` is the PATH binary name; `bin_rel` is the dir under
 /// `$HOME` holding the real binary, or `brew_bin` for a homebrew-managed name.
 /// `legacy_markers` are older shim headers so refresh stays idempotent across upgrades.
@@ -92,6 +99,44 @@ pub(crate) fn doctor_path_shims_with(
         .collect()
 }
 
+/// Resolve a concrete bun executable for the shebang. `env bun` can resolve to
+/// a mise shim that errors outside a mise-pinned cwd; baking a real path keeps
+/// the shim fail-open everywhere Orca might launch an agent.
+fn resolve_bun() -> PathBuf {
+    if let Ok(bin) = std::env::var(BUN_BIN_ENV) {
+        if !bin.trim().is_empty() {
+            return PathBuf::from(bin);
+        }
+    }
+    let home = std::env::var("HOME").unwrap_or_default();
+    let mut candidates = vec![
+        PathBuf::from("/opt/homebrew/bin/bun"),
+        PathBuf::from("/usr/local/bin/bun"),
+        PathBuf::from(format!("{home}/.bun/bin/bun")),
+    ];
+    // Newest-first under a mise install layout.
+    if let Ok(entries) = fs::read_dir(format!("{home}/.local/share/mise/installs/bun")) {
+        let mut versions: Vec<PathBuf> = entries
+            .filter_map(Result::ok)
+            .map(|e| e.path().join("bin/bun"))
+            .filter(|p| p.is_file())
+            .collect();
+        versions.sort_by(|a, b| b.cmp(a));
+        candidates.extend(versions);
+    }
+    candidates
+        .into_iter()
+        .find(|p| p.is_file())
+        .unwrap_or_else(|| PathBuf::from("bun"))
+}
+
+fn render_shim(agent: &AgentShim, real_path: &Path, bun: &Path) -> String {
+    AGENT_SHIM_TEMPLATE
+        .replace("@AGENT_NAME@", agent.name)
+        .replace("@REAL_PATH@", &real_path.display().to_string())
+        .replace("#!/usr/bin/env bun", &format!("#!{}", bun.display()))
+}
+
 fn default_brew_bin_dir() -> Option<PathBuf> {
     if let Ok(dir) = std::env::var(BREW_BIN_DIR_ENV) {
         if !dir.trim().is_empty() {
@@ -107,31 +152,99 @@ fn default_brew_bin_dir() -> Option<PathBuf> {
         .find(|dir| dir.is_dir())
 }
 
-/// Put back the real binary of every agent that still has one of our shims.
-/// Never fails the caller: a restore that cannot happen is reported.
-pub(crate) fn remove_agent_shims(home: &Path) {
-    remove_agent_shims_in(home, default_brew_bin_dir().as_deref());
+/// Install trace shims for all known agents. Skip-if-absent agents are reported and
+/// never fail the install; a refused foreign binary (fail-closed) still lets the
+/// remaining agents install but makes the whole command exit non-zero.
+pub(crate) fn install_agent_shims(home: &Path) -> Result<(), String> {
+    let bun = resolve_bun();
+    install_agent_shims_in(home, default_brew_bin_dir().as_deref(), &bun)
 }
 
-fn remove_agent_shims_in(home: &Path, brew_bin_dir: Option<&Path>) {
+fn install_agent_shims_in(
+    home: &Path,
+    brew_bin_dir: Option<&Path>,
+    bun: &Path,
+) -> Result<(), String> {
+    println!("agent antigravity: not shimmable (not on PATH; Orca launches internally)");
+    let mut refusals = Vec::new();
     for agent in &AGENTS {
-        let dir = match (agent.brew_bin, brew_bin_dir) {
-            (None, _) => home.join(agent.bin_rel),
-            (Some(_), Some(dir)) => dir.to_path_buf(),
-            (Some(_), None) => continue,
+        let dir = match agent.brew_bin {
+            Some(_) => match brew_bin_dir {
+                Some(dir) => dir.to_path_buf(),
+                None => {
+                    println!("agent {}: skipped (no homebrew bin dir found)", agent.name);
+                    continue;
+                }
+            },
+            None => home.join(agent.bin_rel),
         };
-        let shim_path = dir.join(agent.name);
-        let real_path = dir.join(format!("{}.real", agent.name));
-        let ours = fs::read(&shim_path)
-            .is_ok_and(|bytes| is_our_shim(&String::from_utf8_lossy(&bytes), agent));
-        if !ours || !real_path.exists() {
-            continue;
-        }
-        match fs::rename(&real_path, &shim_path) {
-            Ok(()) => println!("agent {}: removed the hkit shim", agent.name),
-            Err(e) => eprintln!("agent {}: could not remove the hkit shim: {e}", agent.name),
+        match install_agent_shim(&dir, agent, bun) {
+            Ok(None) => {}
+            Ok(Some(msg)) => println!("agent {msg}"),
+            Err(e) => {
+                eprintln!("FAIL [HG-INSTALL-USER] {e}");
+                refusals.push(e);
+            }
         }
     }
+    if refusals.is_empty() {
+        Ok(())
+    } else {
+        Err(format!(
+            "{} agent shim(s) refused installation",
+            refusals.len()
+        ))
+    }
+}
+
+/// Per-agent install: `Ok(Some(msg))` = skipped with reason, `Ok(None)` = installed.
+fn install_agent_shim(dir: &Path, agent: &AgentShim, bun: &Path) -> Result<Option<String>, String> {
+    let shim_path = dir.join(agent.name);
+    let real_path = dir.join(format!("{}.real", agent.name));
+    if shim_path.exists() {
+        let content = match fs::read(&shim_path) {
+            Ok(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
+            Err(e) => {
+                return Err(format!("failed to read {}: {e}", shim_path.display()));
+            }
+        };
+        if !is_our_shim(&content, agent) {
+            if real_path.exists() {
+                return Err(format!(
+                    "refusing to shim {}: {} is not the hkit shim and {} already exists; \
+                     remove one manually to proceed",
+                    agent.name,
+                    shim_path.display(),
+                    real_path.display()
+                ));
+            }
+            fs::rename(&shim_path, &real_path)
+                .map_err(|e| format!("failed to rename existing {} binary: {e}", agent.name))?;
+        }
+    } else if !real_path.exists() {
+        return Ok(Some(format!(
+            "{}: skipped (missing binary: neither {} nor {} exists)",
+            agent.name,
+            shim_path.display(),
+            real_path.display()
+        )));
+    }
+    fs::create_dir_all(dir).map_err(|e| format!("failed to create {}: {e}", dir.display()))?;
+    fs::write(&shim_path, render_shim(agent, &real_path, bun))
+        .map_err(|e| format!("failed to write {}: {e}", shim_path.display()))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&shim_path, fs::Permissions::from_mode(0o755))
+            .map_err(|e| format!("failed to chmod {}: {e}", shim_path.display()))?;
+    }
+    println!(
+        "agent {}: shimmed {} -> {}",
+        agent.name,
+        shim_path.display(),
+        real_path.display()
+    );
+    Ok(None)
 }
 
 /// Doctor probe: `(agent, status)` with status `ok` (shim + `.real`), `absent` (agent not
