@@ -165,22 +165,10 @@ mod tests {
             );
         }
 
-        let d = Cli::try_parse_from([
-            "hkit",
-            "run",
-            "start",
-            "--agent",
-            "opencode",
-            "--worktree",
-            ".",
-            "--model",
-            "m",
-            "--output",
-            "/tmp/run",
-        ]);
+        let d = Cli::try_parse_from(["hkit", "run", "wrap", "--output", "/tmp/run", "--", "true"]);
         assert!(
             d.is_ok(),
-            "run start --output path must not collide with global --format"
+            "run wrap --output path must not collide with global --format"
         );
     }
 

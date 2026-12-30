@@ -41,11 +41,8 @@ mod agent_shim;
 mod ast;
 #[cfg(test)]
 mod ast_tests;
-mod ptop;
 mod risk;
 mod route;
-mod run;
-mod run_llm;
 mod run_record;
 mod run_wrap;
 mod setup;
@@ -346,70 +343,7 @@ fn run_verify(
 /// Dispatch a `Run` subcommand action to the appropriate handler.
 fn run_action(action: RunAction) -> u8 {
     match action {
-        RunAction::Start {
-            spec,
-            agent,
-            worktree,
-            model,
-            budget_cents,
-            output,
-            dispatch_id,
-        } => run::run_start(
-            spec.as_deref(),
-            agent,
-            &worktree,
-            &model,
-            budget_cents,
-            output.as_deref(),
-            &dispatch_id,
-        ),
-        RunAction::End {
-            run_id,
-            runs_root,
-            receipt_repo,
-            single_slot_max_gb,
-            no_resource_profile,
-            ptop_seconds,
-            worker_run,
-        } => run::run_end(
-            &run_id,
-            &runs_root,
-            receipt_repo.as_deref(),
-            single_slot_max_gb,
-            no_resource_profile,
-            ptop_seconds,
-            worker_run,
-        ),
-        RunAction::Wrap {
-            command,
-            output,
-            agent,
-            worktree,
-            model,
-        } => run_wrap::run_wrap(
-            &command,
-            output.as_deref(),
-            agent.as_deref(),
-            worktree.as_deref(),
-            model.as_deref(),
-        ),
-        RunAction::WorkerEnv {
-            spec,
-            agent,
-            worktree,
-            model,
-            budget_cents,
-            output,
-            dispatch_id,
-        } => run::run_worker_env(
-            spec.as_deref(),
-            agent,
-            &worktree,
-            &model,
-            budget_cents,
-            output.as_deref(),
-            &dispatch_id,
-        ),
+        RunAction::Wrap { command, .. } => run_wrap::run_wrap(&command),
     }
 }
 /// Pure `dream_plugin` doctor report from a resolved source and its

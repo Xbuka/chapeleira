@@ -137,10 +137,9 @@ fn test_missing_agents_are_skipped_and_never_fail_the_install() {
 
 // SPEC-H24:AC-3
 #[test]
-fn test_shim_skips_utility_subcommands_but_wraps_agent_sessions() {
-    // Render a shim with a fake `hkit` and fake real binary, then assert
-    // utility invocations bypass `run wrap` while a session call passes the
-    // shim's own agent even when ORCA_AGENT names another one.
+fn test_shim_starts_the_real_binary_without_a_wrapper() {
+    // Render a shim with a fake `hkit` and fake real binary, then assert both
+    // utility and session calls reach the real binary with no `run wrap`.
     let dir = temp_dir("utility-skip");
     let hkit = dir.join("hkit");
     let real = dir.join("claude.real");
@@ -210,12 +209,17 @@ fn test_shim_skips_utility_subcommands_but_wraps_agent_sessions() {
             "utility `{utility}` was wrapped: {output}"
         );
     }
-    // A real agent session (with harness.yaml in cwd) must be wrapped.
+    // A real agent session (with harness.yaml in cwd) starts the real binary too:
+    // the run lifecycle is gone (CHA-S-011).
     fs::write(dir.join("harness.yaml"), "version: 1\n").unwrap_or_default();
     let output = run(&["run", "something"]);
     assert!(
-        output.contains("WRAPPER:run wrap --agent claude --"),
-        "session call did not pass the shim's agent: {output}"
+        output.starts_with("REAL run something"),
+        "session call did not reach the real binary: {output}"
+    );
+    assert!(
+        !output.contains("WRAPPER:"),
+        "session was wrapped: {output}"
     );
     let _ = fs::remove_dir_all(&dir);
 }

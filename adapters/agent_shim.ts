@@ -1,13 +1,10 @@
 #!/usr/bin/env bun
-// hkit host-level agent trace shim for @AGENT_NAME@ (installed by `hkit install-user`).
+// hkit host-level agent shim for @AGENT_NAME@ (installed by `hkit install-user`).
 // HKIT_AGENT_SHIM=@AGENT_NAME@  (marker: `hkit install-user` refreshes this file)
-// Orca launches `@AGENT_NAME@` from PATH; this shim ensures the agent process is
-// born inside `hkit run wrap` when the session is traceable. Four gates, all fail-open:
-//   1. HKIT_NO_WRAP=1 or hkit missing          -> exec real binary
-//   2. no ORCA_AGENT_SESSION_ID (plain CLI)    -> exec real binary
-//   3. utility subcommand (models/help/...)    -> exec real binary
-//   4. no harness.yaml within 12 levels upward -> exec real binary
-//   5. otherwise -> hkit run wrap --agent @AGENT_NAME@ -- <real binary> <args>
+// It keeps the Bronze OS layer on agents launched from PATH and, in an Orca session
+// inside a harness repo, prepares the environment before the real binary starts.
+// Gates, all fail-open to the real binary: HKIT_NO_WRAP or hkit missing, no
+// ORCA_AGENT_SESSION_ID, utility subcommand, no harness.yaml upward.
 // SPEC-H42 OS layer: every path above then goes through osWrap(), which
 // prefixes `sandbox-exec -p <hkit bronze-profile>` (independent of the gates).
 // HKIT_OS_BRONZE=off, a missing sandbox-exec/hkit, non-darwin or a profile
@@ -215,9 +212,9 @@ async function main() {
   if (!harnessUpward()) return run([REAL, ...args])
   // SPEC-H31:AC-5: per-worktree map + instruction merge before exec (no-op when disabled).
   await symbolMapSetup()
-  // Otherwise: birth the agent inside a traceable `hkit run wrap` session with compact CLI output by default.
+  // Otherwise: an agent session in a harness repo gets compact CLI output by default.
   if (process.env.HKIT_COMPACT === undefined) process.env.HKIT_COMPACT = "1"
-  return run([HKIT, "run", "wrap", "--agent", "@AGENT_NAME@", "--", REAL, ...args])
+  return run([REAL, ...args])
 }
 
 if (import.meta.main) {

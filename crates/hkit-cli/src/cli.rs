@@ -31,7 +31,15 @@ pub(crate) struct Cli {
         default_value_t = OutputModeArg::Normal
     )]
     pub(crate) output_mode: OutputModeArg,
-    #[arg(short = 'q', long = "compact", global = true, env = "HKIT_COMPACT")]
+    // Host shims export HKIT_COMPACT=1, so the variable accepts 1/0 as well as true/false.
+    #[arg(
+        short = 'q',
+        long = "compact",
+        global = true,
+        env = "HKIT_COMPACT",
+        action = clap::ArgAction::SetTrue,
+        value_parser = clap::builder::BoolishValueParser::new()
+    )]
     pub(crate) compact: bool,
     #[command(subcommand)]
     pub(crate) command: Commands,
@@ -320,76 +328,23 @@ pub(crate) struct SetupArgs {
 
 #[derive(Subcommand)]
 pub(crate) enum RunAction {
-    Start {
-        #[arg(long)]
-        spec: Option<String>,
-        #[arg(long, value_enum)]
-        agent: RunAgent,
-        #[arg(long)]
-        worktree: String,
-        #[arg(long)]
-        model: String,
-        #[arg(long, default_value_t = 0)]
-        budget_cents: i64,
-        /// Run directory; defaults to `.storage/harness/runs/<generated run_id>`.
-        #[arg(long)]
-        output: Option<PathBuf>,
-        #[arg(long, default_value = "")]
-        dispatch_id: String,
-    },
-    End {
-        #[arg(long)]
-        run_id: String,
-        #[arg(long, default_value = ".storage/harness/runs")]
-        runs_root: PathBuf,
-        /// Repository whose `.storage/receipts/latest.json` gates the verdict.
-        #[arg(long)]
-        receipt_repo: Option<String>,
-        /// RSS cap (GB) for the single-slot GPU policy on the verdict.
-        #[arg(long, default_value_t = 26.0)]
-        single_slot_max_gb: f64,
-        /// Skip resource-profile capture entirely (G2 dogfood gap).
-        #[arg(long)]
-        no_resource_profile: bool,
-        /// ptop capture duration in seconds (0 disables capture).
-        #[arg(long, default_value_t = 300)]
-        ptop_seconds: u64,
-        /// Worker run directory whose trace.otlp.json spans are merged (repeatable).
-        #[arg(long)]
-        worker_run: Vec<PathBuf>,
-    },
+    /// Pass-through kept for host shims installed by earlier releases.
     Wrap {
-        /// Command to wrap (everything after `--`).
+        /// Command to run (everything after `--`).
         #[arg(trailing_var_arg = true, required = true)]
         command: Vec<String>,
-        /// Run directory; defaults to `.storage/harness/runs/<run_id>`.
+        /// Accepted and ignored.
         #[arg(long)]
         output: Option<PathBuf>,
-        /// Agent name (defaults to ORCA_AGENT or "opencode").
+        /// Accepted and ignored.
         #[arg(long)]
         agent: Option<String>,
-        /// Worktree (defaults to ORCA_WORKSPACE_ID or ".").
+        /// Accepted and ignored.
         #[arg(long)]
         worktree: Option<String>,
-        /// Model (defaults to ORCA_AGENT_MODEL or "unknown").
+        /// Accepted and ignored.
         #[arg(long)]
         model: Option<String>,
-    },
-    WorkerEnv {
-        #[arg(long)]
-        spec: Option<String>,
-        #[arg(long, value_enum)]
-        agent: RunAgent,
-        #[arg(long, default_value = ".")]
-        worktree: String,
-        #[arg(long, default_value = "unknown")]
-        model: String,
-        #[arg(long, default_value_t = 0)]
-        budget_cents: i64,
-        #[arg(long)]
-        output: Option<PathBuf>,
-        #[arg(long, default_value = "")]
-        dispatch_id: String,
     },
 }
 
@@ -540,8 +495,6 @@ pub(crate) enum VinyAction {
         depth: usize,
     },
 }
-
-pub(crate) use crate::run::RunAgent;
 
 #[derive(Clone, Copy, ValueEnum)]
 #[value(rename_all = "snake_case")]

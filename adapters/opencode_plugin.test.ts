@@ -80,39 +80,6 @@ describe("hkit OpenCode plugin", () => {
     expect(spans.some((s: { name: string }) => s.name === "tool.call")).toBe(false);
   });
 
-  it("missing TRACEPARENT + ORCA_AGENT_SESSION_ID seeds env via hkit run wrap", async () => {
-    const runsDir = join(tmp, "runs");
-    writeFileSync(
-      fakeHkit,
-      `#!/bin/sh\ncat >/dev/null\nout=${runsDir}/wrap_test-sess\nmkdir -p "$out"\ncat > "$out/meta.json" <<'EOF'\n{"run_id":"wrap_test-sess","trace_id":"${"a".repeat(32)}","agent":"opencode","worktree":".","session_id":"test-sess","traceparent":"${TRACEPARENT}","tracestate":"orcaagent=opencode"}\nEOF\n echo "run_id=wrap_test-sess trace_id=${"a".repeat(32)} output=$out exit=0"\n`,
-    );
-    chmodSync(fakeHkit, 0o755);
-    delete process.env.TRACEPARENT;
-    delete process.env.TRACESTATE;
-    delete process.env.ORCA_RUN_ID;
-    process.env.ORCA_AGENT_SESSION_ID = "test-sess";
-    try {
-      const factory = await loadPlugin();
-      const plugin = await factory({ directory: REPO_ROOT });
-      expect(process.env.TRACEPARENT).toBe(TRACEPARENT);
-      expect(process.env.ORCA_RUN_ID).toBe("wrap_test-sess");
-      expect(process.env.HKIT_OTEL_JSONL ?? "").toMatch(/wrap_test-sess\/trace\.otlp\.json$/);
-      await plugin["tool.execute.before"]({ tool: "bash" } as never, { args: {} } as never);
-      await plugin["session.idle"]({} as never, undefined as never);
-      const lines = readFileSync(jsonl, "utf8").trim().split("\n");
-      const spans = JSON.parse(lines[lines.length - 1]).resourceSpans[0].scopeSpans[0].spans;
-      const root = spans.find((s: { name: string }) => s.name === "agent.task");
-      expect(root.traceId).toBe("4bf92f3577b34da6a3ce929d0e0e4736");
-      expect(root.parentSpanId).toBe("00f067aa0ba902b7");
-    } finally {
-      process.env.TRACEPARENT = TRACEPARENT;
-      process.env.TRACESTATE = "orcarun=test-run,orcawt=test-wt,orcaagent=opencode";
-      process.env.ORCA_RUN_ID = "test-run";
-      delete process.env.ORCA_AGENT_SESSION_ID;
-      process.env.HKIT_OTEL_JSONL = jsonl;
-    }
-  });
-
   it("malformed TRACEPARENT does not break the plugin (fresh trace ids)", async () => {
     process.env.TRACEPARENT = "garbage";
     const factory = await loadPlugin();

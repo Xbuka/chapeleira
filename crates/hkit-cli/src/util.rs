@@ -531,24 +531,6 @@ fn process_alive(pid: u32) -> bool {
         .is_ok_and(|status| status.success())
 }
 
-/// Env vars propagated into an OTLP root trace (shared by `run` and `run wrap`).
-pub(crate) fn trace_env_slice() -> Vec<(String, String)> {
-    std::env::vars()
-        .filter(|(k, _)| {
-            matches!(
-                k.as_str(),
-                "TRACEPARENT"
-                    | "TRACESTATE"
-                    | "ORCA_AGENT_SESSION_ID"
-                    | "ORCA_AGENT_SESSION_SPAWN_TOKEN"
-                    | "ORCA_RUN_ID"
-                    | "ORCA_WORKSPACE_ID"
-                    | "ORCA_AGENT"
-            )
-        })
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::{data_ml_dir, gold_dir, run_cmd_unwrapped_in};

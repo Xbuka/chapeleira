@@ -250,6 +250,7 @@ struct SpanSpec {
     status: i32,
 }
 
+#[cfg(test)]
 /// Sink for `hkit_core::otel::start_root_trace`: appends each OTLP line to `path`.
 pub(crate) fn otlp_file_sink(path: PathBuf) -> hkit_core::otel::LineSink {
     std::sync::Arc::new(move |line: &str| {
@@ -261,6 +262,7 @@ pub(crate) fn otlp_file_sink(path: PathBuf) -> hkit_core::otel::LineSink {
     })
 }
 
+#[cfg(test)]
 /// Read an OTLP JSONL trace file into flat span maps (`hkit_core::otel::parse_otlp_jsonl`).
 pub(crate) fn read_otlp_jsonl(path: &Path) -> Result<Vec<Value>, String> {
     let raw = fs::read_to_string(path).map_err(|e| format!("read {}: {e}", path.display()))?;
