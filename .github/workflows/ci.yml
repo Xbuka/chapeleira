@@ -56,8 +56,12 @@ jobs:
           persist-credentials: false
       - name: Setup mise
         uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+      # The Bronze replay corpus runs `uv --version` under its stand-in HOME, so it
+      # needs a real binary on PATH rather than a version-manager shim.
+      - name: Install uv
+        run: pipx install uv==0.13.7
       - name: Run tests
-        run: cargo nextest run --workspace
+        run: cargo nextest run --workspace --no-fail-fast
 
   # `test` is the required check in the branch ruleset: it passes only if both
   # platforms passed (a skipped or cancelled job fails it).
