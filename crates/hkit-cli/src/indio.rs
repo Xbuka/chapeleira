@@ -167,7 +167,8 @@ impl ContractStore for WorktreeContractStore {
 
     fn list_dir(&self, rel_dir: &str) -> Result<Vec<String>, String> {
         let safe = check_rel_path(rel_dir)?;
-        if !self.root.join(&safe).is_dir() {
+        // Absent is empty; anything else that is not a readable directory is an error.
+        if self.root.join(&safe).symlink_metadata().is_err() {
             return Ok(Vec::new());
         }
         let entries = std::fs::read_dir(self.resolve(&safe)?)

@@ -103,7 +103,7 @@ pub(crate) fn check_recorded(
         return Err("attempt must be at least 1".into());
     }
     for time in times.into_iter().flatten() {
-        if chrono::DateTime::parse_from_rfc3339(time).is_err() {
+        if !time.contains('T') || chrono::DateTime::parse_from_rfc3339(time).is_err() {
             return Err("started-at and finished-at must be ISO date-times".into());
         }
     }
@@ -116,4 +116,19 @@ pub(crate) fn check_recorded(
         }
     }
     Ok(())
+}
+
+/// A parent id must have the shape `run-<sha>-<attempt>`, so it can carry nothing else.
+pub(crate) fn check_record_id(id: &str) -> Result<(), String> {
+    let valid = id
+        .strip_prefix("run-")
+        .and_then(|rest| rest.rsplit_once('-'))
+        .is_some_and(|(sha, n)| {
+            is_sha(sha) && !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())
+        });
+    if valid {
+        Ok(())
+    } else {
+        Err("parent record id must look like run-<sha>-<attempt>".into())
+    }
 }

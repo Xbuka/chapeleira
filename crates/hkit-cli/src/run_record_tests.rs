@@ -252,3 +252,23 @@ fn a_recorded_run_with_sensitive_or_malformed_input_writes_nothing() {
     }
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn a_recorded_run_refuses_a_free_text_parent_and_negative_cost() {
+    let dir = temp_dir("recorded-parent");
+    let out = dir.join("rec.json");
+    let recorded = |args: &mut RunRecordArgs| {
+        args.recorded.exit_code = Some(0);
+        args.recorded.sha = Some("0123456".into());
+    };
+    let mut args = base_args(dir.clone(), "true", out.clone());
+    recorded(&mut args);
+    args.parent = Some("/home/someone/x".into());
+    assert_eq!(run_run_record(args), 1);
+    let mut args = base_args(dir.clone(), "true", out.clone());
+    recorded(&mut args);
+    args.usd = -1.0;
+    assert_eq!(run_run_record(args), 1);
+    assert!(!out.exists());
+    let _ = fs::remove_dir_all(&dir);
+}

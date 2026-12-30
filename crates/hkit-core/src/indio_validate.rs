@@ -240,6 +240,20 @@ pub(crate) fn check_repo_rel_path(
     }
 }
 
+/// Contracts listed in `rel_dir`; `docs` itself lists every file so the glossary is found.
+/// A directory that cannot be listed is an issue, never an empty result.
+fn list_or_report(
+    store: &dyn ContractStore,
+    rel_dir: &str,
+    label: &str,
+    issues: &mut Vec<ValidationIssue>,
+) -> Vec<String> {
+    list_yaml(store, rel_dir).unwrap_or_else(|e| {
+        push_issue(issues, &format!("{label}::{rel_dir}"), "$", e);
+        Vec::new()
+    })
+}
+
 fn list_yaml(store: &dyn ContractStore, rel_dir: &str) -> Result<Vec<String>, String> {
     let mut files: Vec<String> = store
         .list_dir(rel_dir)?
@@ -293,6 +307,7 @@ fn check_string_scalars(
             }
         }
         Value::Number(_) | Value::Bool(_) => push_issue(issues, file, path, "must be a string"),
+        Value::Null => push_issue(issues, file, path, "must not be null"),
         _ => {}
     }
 }
@@ -324,13 +339,17 @@ pub fn validate_store(stores: &[&dyn ContractStore]) -> ValidationReport {
         }
         let label = source.repo.clone();
         report.sources.push(source);
-        if let Ok(raw) = store.read_file("docs/glossary.yaml") {
+        let has_glossary = list_or_report(*store, "docs", &label, &mut report.issues)
+            .iter()
+            .any(|p| p == "docs/glossary.yaml");
+        let glossary = has_glossary.then(|| {
+            let file = format!("{label}::docs/glossary.yaml");
+            read_listed(*store, "docs/glossary.yaml", &file, &mut report.issues)
+        });
+        if let Some(Some(raw)) = glossary {
             let file = format!("{label}::docs/glossary.yaml");
             report.checked_files += 1;
             report.glossaries += 1;
-            if let Ok(value) = yaml_serde::from_str::<yaml_serde::Value>(&raw) {
-                check_string_scalars(&mut report.issues, &file, "$", &value);
-            }
             match yaml_serde::from_str::<GlossaryContract>(&raw) {
                 Ok(g) => report.issues.extend(validate_glossary(&file, &g)),
                 Err(e) => push_issue(
@@ -341,7 +360,7 @@ pub fn validate_store(stores: &[&dyn ContractStore]) -> ValidationReport {
                 ),
             }
         }
-        for path in list_yaml(*store, "docs/milestones").unwrap_or_default() {
+        for path in list_or_report(*store, "docs/milestones", &label, &mut report.issues) {
             let file = format!("{label}::{path}");
             report.checked_files += 1;
             let Some(raw) = read_listed(*store, &path, &file, &mut report.issues) else {
@@ -369,7 +388,7 @@ pub fn validate_store(stores: &[&dyn ContractStore]) -> ValidationReport {
                 ),
             }
         }
-        for path in list_yaml(*store, "docs/specs").unwrap_or_default() {
+        for path in list_or_report(*store, "docs/specs", &label, &mut report.issues) {
             let file = format!("{label}::{path}");
             report.checked_files += 1;
             let Some(raw) = read_listed(*store, &path, &file, &mut report.issues) else {
@@ -397,7 +416,7 @@ pub fn validate_store(stores: &[&dyn ContractStore]) -> ValidationReport {
                 ),
             }
         }
-        for path in list_yaml(*store, "docs/tasks").unwrap_or_default() {
+        for path in list_or_report(*store, "docs/tasks", &label, &mut report.issues) {
             let file = format!("{label}::{path}");
             report.checked_files += 1;
             let Some(raw) = read_listed(*store, &path, &file, &mut report.issues) else {

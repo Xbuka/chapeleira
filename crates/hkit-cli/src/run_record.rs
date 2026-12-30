@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
-use crate::run_record_ci::{check_recorded, RecordedArgs};
+use crate::run_record_ci::{check_record_id, check_recorded, RecordedArgs};
 use crate::util::{format_utc_iso, git_head_sha};
 
 /// Cost regime of `quota_units`; values of different kinds are never summed.
@@ -287,6 +287,21 @@ pub fn run_run_record(args: RunRecordArgs) -> u8 {
     let (exit_code, output, measured_latency_s, started_at, finished_at) = match recorded.exit_code
     {
         Some(code) => {
+            if ![args.usd, args.latency]
+                .iter()
+                .all(|v| v.is_finite() && *v >= 0.0)
+                || [
+                    args.tokens_in,
+                    args.tokens_out,
+                    args.cached_tokens,
+                    args.reasoning_tokens,
+                ]
+                .iter()
+                .any(|v| *v < 0)
+            {
+                eprintln!("FAIL [run-record] usd, latency and token counts must not be negative");
+                return 1;
+            }
             if let Err(e) = check_recorded(
                 &sha,
                 args.attempt,
@@ -385,6 +400,13 @@ pub fn run_run_record(args: RunRecordArgs) -> u8 {
                     sha256: hash,
                 });
             }
+        }
+    }
+
+    if recorded.exit_code.is_some() {
+        if let Some(Err(e)) = parent_record_id.as_deref().map(check_record_id) {
+            eprintln!("FAIL [run-record] {e}");
+            return 1;
         }
     }
 

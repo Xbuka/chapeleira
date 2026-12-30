@@ -329,3 +329,21 @@ fn worktree_validation_reads_the_files_on_disk_and_fails_closed() -> Result<(), 
     let _ = fs::remove_dir_all(&dir);
     Ok(())
 }
+
+#[test]
+fn worktree_validation_never_passes_over_contracts_it_could_not_read() -> Result<(), String> {
+    let dir = temp_repo("unreadable")?;
+    fs::create_dir_all(dir.join("docs")).map_err(|e| e.to_string())?;
+    fs::write(dir.join("docs/specs"), "not a directory").map_err(|e| e.to_string())?;
+    fs::write(dir.join("docs/glossary.yaml"), [0xff, 0xfe]).map_err(|e| e.to_string())?;
+    let store = WorktreeContractStore::open(&dir)?;
+    let report = hkit_core::indio_validate::validate_store(&[&store]);
+    let files: Vec<&str> = report.issues.iter().map(|i| i.file.as_str()).collect();
+    assert!(files.iter().any(|f| f.ends_with("docs/specs")), "{files:?}");
+    assert!(
+        files.iter().any(|f| f.ends_with("docs/glossary.yaml")),
+        "{files:?}"
+    );
+    let _ = fs::remove_dir_all(&dir);
+    Ok(())
+}
