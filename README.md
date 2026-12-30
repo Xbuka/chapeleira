@@ -36,6 +36,9 @@ The binary is `pixies`. `mise run install` builds it into `~/.local/bin` and run
 
 Work in progress. Vision and naming documented in the agent-harness repo.
 
+Release candidates (`-rc.N` tags) are published as pre-releases and are never marked as
+the latest release.
+
 ## License
 
 Licensed under [Apache-2.0](LICENSE). Redistributions must keep the [NOTICE](NOTICE) credit. `logo.jpg` is not covered.
