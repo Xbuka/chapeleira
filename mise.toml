@@ -42,7 +42,7 @@ depends = ["test", "test-adapters"]
 [tasks.install]
 description = "Build pixies into ~/.local/bin, with hkit as a temporary alias"
 run = [
-  "cargo build --release -p hkit-cli",
+  "HKIT_BUILD_SHA=$(git rev-parse --short=12 HEAD) cargo build --release -p hkit-cli",
   "mkdir -p ~/.local/bin && rm -f ~/.local/bin/pixies && cp target/release/pixies ~/.local/bin/pixies",
   "ln -sfn pixies ~/.local/bin/hkit",
   "~/.local/bin/pixies install-user",

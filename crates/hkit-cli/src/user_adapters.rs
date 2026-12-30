@@ -181,6 +181,8 @@ pub(crate) fn doctor_adapters(repo: &Path, home: Option<&Path>) -> Value {
         "duplicates": duplicates,
         "drift": home.map(drift_hosts).unwrap_or_default(),
         "shims": shims,
+        // Installed hooks call `pixies`; without it they cannot run.
+        "program_missing": HOSTS.iter().any(|h| user(h)) && crate::find_in_path("pixies").is_none(),
     })
 }
 
@@ -212,6 +214,12 @@ pub(crate) fn adapter_warnings(adapters: &Value) -> Vec<String> {
                 status.as_str().unwrap_or("")
             ));
         }
+    }
+    if adapters["program_missing"] == true {
+        out.push(
+            "`pixies` is not on PATH; the installed hooks cannot run; run `mise run install`"
+                .to_string(),
+        );
     }
     if adapters["codex_hooks"] == "untrusted" {
         out.push("codex hooks untrusted: run `codex` once interactively and approve the new hkit hooks (hkit never edits config.toml trust)".to_string());
@@ -492,7 +500,14 @@ fn install_user_files(home: &Path) -> Result<(), String> {
         (".codex", CODEX_USER_REL, CODEX_HOOKS_TEMPLATE),
     ] {
         if home.join(dir).is_dir() {
-            merge_hkit_hooks(&home.join(rel), template, true)?;
+            let path = home.join(rel);
+            let before = read_signature(&path);
+            merge_hkit_hooks(&path, template, true)?;
+            if dir == ".codex" && !before.is_empty() && before != read_signature(&path) {
+                println!(
+                    ".codex: hooks changed; open `codex` once and approve them, or they stay off"
+                );
+            }
         } else {
             println!("{dir}: skipped (not installed)");
         }

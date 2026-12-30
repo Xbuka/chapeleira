@@ -8,7 +8,7 @@
 - Rust format & lint: `cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings`
 - Rust tests: `sh scripts/nextest.sh && cargo test --workspace --doc -q`
 - Adapters: `mise x bun@1.4.4 -- bun test adapters/`
-- Dogfood record: `HKIT_CACHE=off ./target/debug/hkit run-record --repo . --acceptance "true" --attempt 1 --provider none --model none`
+- Dogfood record: `HKIT_CACHE=off ./target/debug/pixies run-record --repo . --acceptance "true" --attempt 1 --provider none --model none`
 - Secret scan: `gitleaks detect --no-git --source . --config .gitleaks.toml --no-banner --redact`
 
 ## Conventions & Guardrails
@@ -19,4 +19,4 @@
 
 ## Things Agents Get Wrong
 - Canonical Plane 1 & `run_record/1` schemas live in `Xbuka/lago/schemas/`; do not re-duplicate `run_record.schema.json` locally.
-- Run `hkit run-record` with `HKIT_CACHE=off` for honest baselines; never fabricate cost/latency numbers.
+- Run `pixies run-record` with `HKIT_CACHE=off` for honest baselines; never fabricate cost/latency numbers.
