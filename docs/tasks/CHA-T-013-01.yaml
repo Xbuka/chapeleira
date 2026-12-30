@@ -1,0 +1,29 @@
+schema_version: task/1
+id: CHA-T-013-01
+spec: CHA-S-013
+milestone: CHA-M-V0.4
+repo: chapeleira
+title: Worktree validation, recorded runs and macOS release
+objective: Add what quilombo needs from pixies to drop its scripts, and publish a macOS build.
+executor_hint: claude
+acs:
+  - AC-1
+  - AC-2
+anchors:
+  - path: crates/hkit-cli/src/indio.rs
+    symbol: WorktreeContractStore
+    kind: struct
+touch:
+  - crates/hkit-cli/src/indio.rs
+  - crates/hkit-cli/src/run_record.rs
+  - crates/hkit-cli/src/run_record_ci.rs
+  - crates/hkit-core/src/indio_validate.rs
+  - .github/workflows/release.yml
+tests_frozen: []
+verify_commands:
+  - cargo fmt --all -- --check
+  - cargo clippy --workspace --all-targets -- -D warnings
+  - cargo test --workspace
+done_when: Both features are tested, parity with the script has no case where pixies is looser, and checks are clean.
+max_diff_lines: 750
+updated: "2026-12-30"

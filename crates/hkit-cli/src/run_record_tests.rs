@@ -40,6 +40,7 @@ fn base_args(repo: PathBuf, acceptance: &str, out: PathBuf) -> RunRecordArgs {
         owner_interventions: None,
         quota_units: None,
         quota_kind: None,
+        recorded: Default::default(),
     }
 }
 
@@ -203,4 +204,71 @@ fn cli_rejects_invalid_quota_flags() {
         "--quota-kind",
         "subscription"
     ]));
+}
+
+#[test]
+fn records_a_finished_run_without_executing_it() {
+    let dir = temp_dir("recorded");
+    let out = dir.join("rec.json");
+    let mut args = base_args(dir.clone(), "touch ran", out.clone());
+    args.recorded.exit_code = Some(3);
+    args.recorded.sha = Some("0123456789abcdef0123456789abcdef01234567".into());
+    args.recorded.repo_name = Some("paje".into());
+    args.recorded.workflow = Some("ci".into());
+    args.recorded.agent = Some("github-actions".into());
+    args.recorded.started_at = Some("2026-12-30T01:02:03Z".into());
+    assert_eq!(run_run_record(args), 0);
+    assert!(!dir.join("ran").exists(), "the command must not run");
+
+    let data: Value = serde_json::from_str(&fs::read_to_string(&out).unwrap()).unwrap();
+    assert_eq!(data["record_id"], "run-0123456789ab-1");
+    assert_eq!(data["repo"], "paje");
+    assert_eq!(data["workflow"], "ci");
+    assert_eq!(data["agent"], "github-actions");
+    assert_eq!(data["verdict"], "fail");
+    assert_eq!(data["started_at"], "2026-12-30T01:02:03Z");
+    assert!(data["finished_at"].is_null());
+    assert_eq!(data["artifacts"], json!([]));
+
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_recorded_run_with_sensitive_or_malformed_input_writes_nothing() {
+    let dir = temp_dir("recorded-refused");
+    let out = dir.join("rec.json");
+    let token = format!("echo ghp_{}", "a".repeat(30));
+    for (command, sha) in [
+        ("cat /home/someone/x", "0123456"),
+        ("cat ~/.claude/x", "0123456"),
+        (token.as_str(), "0123456"),
+        ("mise run check", "not-a-sha"),
+    ] {
+        let mut args = base_args(dir.clone(), command, out.clone());
+        args.recorded.exit_code = Some(0);
+        args.recorded.sha = Some(sha.to_string());
+        assert_eq!(run_run_record(args), 1, "{command} {sha}");
+        assert!(!out.exists());
+    }
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_recorded_run_refuses_a_free_text_parent_and_negative_cost() {
+    let dir = temp_dir("recorded-parent");
+    let out = dir.join("rec.json");
+    let recorded = |args: &mut RunRecordArgs| {
+        args.recorded.exit_code = Some(0);
+        args.recorded.sha = Some("0123456".into());
+    };
+    let mut args = base_args(dir.clone(), "true", out.clone());
+    recorded(&mut args);
+    args.parent = Some("/home/someone/x".into());
+    assert_eq!(run_run_record(args), 1);
+    let mut args = base_args(dir.clone(), "true", out.clone());
+    recorded(&mut args);
+    args.usd = -1.0;
+    assert_eq!(run_run_record(args), 1);
+    assert!(!out.exists());
+    let _ = fs::remove_dir_all(&dir);
 }

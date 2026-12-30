@@ -27,6 +27,8 @@ jobs:
     name: Auto Tag, Build pixies & Publish Release
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      tags: ${{ steps.pending.outputs.tags }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -78,7 +80,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAGS: ${{ steps.pending.outputs.tags }}
         run: |
-          cargo build --release -p hkit-cli
+          HKIT_BUILD_SHA="$(git rev-parse --short=12 HEAD)" cargo build --release -p hkit-cli
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for TAG in $TAGS; do
@@ -97,8 +99,47 @@ jobs:
               git tag -a "$TAG" -m "chapeleira ${TAG}"
               git push origin "$TAG"
             fi
-            # A tag with a suffix (v0.4.0-rc.1) is a pre-release and never becomes "latest".
+            # Draft until the macOS archive is attached, so a release is never half there.
+            # A release candidate (v0.4.0-rc.1) is a pre-release and never becomes "latest".
             FLAGS=()
             case "$TAG" in *-rc.*) FLAGS=(--prerelease --latest=false) ;; esac
-            gh release create "$TAG" dist/* --generate-notes --title "chapeleira ${TAG}" "${FLAGS[@]}"
+            gh release create "$TAG" dist/* --draft --generate-notes --title "chapeleira ${TAG}" "${FLAGS[@]}"
+          done
+
+  macos:
+    name: Attach the macOS archive and publish
+    needs: release
+    if: needs.release.outputs.tags != ''
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup mise
+        uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+      - name: Build, attach and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAGS: ${{ needs.release.outputs.tags }}
+        run: |
+          for TAG in $TAGS; do
+            # Assigned first, so a failed lookup stops the job instead of reading as published.
+            DRAFT="$(gh release view "$TAG" --json isDraft --jq .isDraft)"
+            if [ "$DRAFT" != "true" ]; then
+              echo "Release $TAG is already published; skipping."
+              continue
+            fi
+            # Build the tagged commit, so both archives come from the same source.
+            git fetch --depth 1 origin "refs/tags/$TAG:refs/tags/$TAG"
+            git checkout --quiet "refs/tags/$TAG"
+            HKIT_BUILD_SHA="$(git rev-parse --short=12 HEAD)" cargo build --release -p hkit-cli
+            rm -rf dist && mkdir -p dist
+            cp target/release/pixies dist/pixies
+            ln -s pixies dist/hkit
+            ARCHIVE="chapeleira-${TAG}-macos-$(uname -m).tar.gz"
+            tar -czf "dist/$ARCHIVE" -C dist pixies hkit
+            gh release download "$TAG" --pattern SHA256SUMS --dir dist
+            (cd dist && grep -v "  $ARCHIVE\$" SHA256SUMS > sums; shasum -a 256 "$ARCHIVE" >> sums; mv sums SHA256SUMS)
+            gh release upload "$TAG" "dist/$ARCHIVE" dist/SHA256SUMS --clobber
+            gh release edit "$TAG" --draft=false
           done

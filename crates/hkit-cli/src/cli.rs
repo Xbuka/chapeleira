@@ -232,6 +232,8 @@ pub(crate) enum Commands {
         quota_units: Option<f64>,
         #[arg(long, value_enum)]
         quota_kind: Option<QuotaKind>,
+        #[command(flatten)]
+        recorded: crate::run_record_ci::RecordedArgs,
     },
     /// Emit recomputable hkit context metrics (SPEC-H75 T04).
     Metrics {
@@ -422,8 +424,12 @@ pub(crate) enum IndioAction {
     Review,
     /// Fetch live status (`STATUS.md`) and parsed milestones from `main`.
     Status,
-    /// Validate Plane 1 YAML contracts strictly from `main` (fail-closed).
-    Validate,
+    /// Validate Plane 1 YAML contracts from `main`, or from checkouts with `--worktree` (fail-closed).
+    Validate {
+        /// Validate the files on disk of these repo checkouts instead of `main` (CI gate).
+        #[arg(long, num_args = 1.., value_name = "DIR")]
+        worktree: Vec<PathBuf>,
+    },
     /// Verify a `knowledge_pack/1` file and print its entries (fail-closed).
     Knowledge {
         pack: PathBuf,
