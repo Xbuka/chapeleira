@@ -1,6 +1,6 @@
-# Boiuna gitleaks config for chapeleira.
-# Includes homelab IP/hostname/port rules plus a narrow allowlist for the two
-# synthetic negative-test strings in crates/hkit-core/src/lib.rs.
+# Boiuna gitleaks config: default secret rules plus homelab infrastructure
+# rules (private/public IPs, homelab hostnames, host:port URLs).
+# localhost, 127.0.0.1, 0.0.0.0, and documentation-only addresses are allowed.
 
 [extend]
 useDefault = true
@@ -58,7 +58,7 @@ tags = ["infra", "port"]
   ]
 
 [[allowlists]]
-description = "Lockfiles, build artifacts, non-secret hash fields, and two synthetic unit-test fixtures"
+description = "Lockfiles, vendored dependencies, build outputs, caches, and non-secret hash fields"
 regexTarget = "match"
 regexes = [
   '''"[a-z0-9_]*(token_hash|sha256|blake3|digest)"\s*:''',
@@ -66,14 +66,19 @@ regexes = [
 ]
 paths = [
   '''(^|/)(Cargo\.lock|uv\.lock|mix\.lock|bun\.lockb?|package-lock\.json|yarn\.lock|pnpm-lock\.yaml)$''',
-  '''(^|/)(node_modules|_build|target|\.storage)/''',
+  '''(^|/)(node_modules|_build|target|deps|\.venv|\.storage|__pycache__|\.pytest_cache|\.ruff_cache)/''',
 ]
 
 [[allowlists]]
-description = "Synthetic negative-test tokens in hkit-core secret-blocking unit test"
-paths = [
-  '''^crates/hkit-core/src/lib\.rs$''',
+description = "SHA-256 digests alone on a line, under a key that says so (model and tokenizer manifests)"
+regexTarget = "line"
+regexes = [
+  # The whole line, so nothing else on it is exempted.
+  '''^\n?\s*"[a-z0-9_]*_sha256"\s*:\s*"[0-9a-f]{64}",?\r?\n?$''',
 ]
+
+[[allowlists]]
+description = "Two synthetic tokens in chapeleira's secret-blocking unit test"
 regexTarget = "secret"
 regexes = [
   '''^sk-abc1234567890def$''',

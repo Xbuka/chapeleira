@@ -1,19 +1,16 @@
-//! Model routing, curation hotspots, Laya escalation, and CLI-local hook state.
+//! Model routing, Laya escalation, and CLI-local hook state.
 #![forbid(unsafe_code)]
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 use crate::{
-    canonical_repo, collect_changed_paths,
-    curate::{file_line_hotspots, load_module_health_hotspots},
-    enhanced_path, now_epoch_secs, run_cmd_unwrapped_in,
+    canonical_repo, collect_changed_paths, enhanced_path, now_epoch_secs, run_cmd_unwrapped_in,
     util::{gold_dir, read_gold_json},
 };
 use hkit_core::{
-    classify_discovered_model, evaluate_escalation_policy, evaluate_laya_escalation,
-    evaluate_laya_escalation_basic, evaluate_laya_escalation_with_quota, parse_centai_models_json,
-    parse_centai_quota_json, parse_deepseek_models_json, parse_deepseek_quota_json,
-    parse_orca_account_list_json, select_model_route_with_quotas, synthesize_quota_models,
-    DiscoveredModel, HookState, LayaWeights, ModelPool, QuotaCheck, QuotaSnapshot, RouteOptions,
-    SlopMetrics,
+    classify_discovered_model, evaluate_laya_escalation_basic, evaluate_laya_escalation_with_quota,
+    parse_centai_models_json, parse_centai_quota_json, parse_deepseek_models_json,
+    parse_deepseek_quota_json, parse_orca_account_list_json, select_model_route_with_quotas,
+    synthesize_quota_models, DiscoveredModel, HookState, LayaWeights, ModelPool, QuotaCheck,
+    QuotaSnapshot, RouteOptions,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -274,71 +271,6 @@ fn path_touches_security_or_schema(paths: &[String]) -> bool {
             || lower.contains("migration")
             || lower.ends_with(".sql")
     })
-}
-
-/// Emit the curation report, including Laya calibration and language-pack status.
-pub(crate) fn run_curate(repo: &Path, escalate_check: bool) -> u8 {
-    let repo_abs = canonical_repo(repo);
-    let slop_metrics: SlopMetrics = if repo_abs.join(".storage/slop-baseline.json").exists() {
-        fs::read_to_string(repo_abs.join(".storage/slop-baseline.json"))
-            .ok()
-            .and_then(|s| serde_json::from_str::<SlopMetrics>(&s).ok())
-            .unwrap_or_else(|| {
-                crate::verify::collect_slop_metrics(
-                    &repo_abs,
-                    &crate::verify::load_active_packs(&repo_abs).unwrap_or_default(),
-                )
-            })
-    } else {
-        crate::verify::collect_slop_metrics(
-            &repo_abs,
-            &crate::verify::load_active_packs(&repo_abs).unwrap_or_default(),
-        )
-    };
-    let state = load_hook_state(&repo_abs);
-    let changed = collect_changed_paths(&repo_abs);
-    let touches_security = path_touches_security_or_schema(&changed);
-    let recommended_pool = evaluate_escalation_policy(
-        ModelPool::BulkCoder,
-        state.consecutive_failures,
-        changed.len() as u32,
-        touches_security,
-    );
-    let max_file_lines = crate::config::load_harness_config(&repo_abs)
-        .ok()
-        .flatten()
-        .map(|c| c.slop_budget)
-        .unwrap_or_default()
-        .max_file_lines;
-    let mut hotspots = load_module_health_hotspots(&repo_abs, max_file_lines);
-    hotspots.extend(file_line_hotspots(&repo_abs, max_file_lines));
-    let weights = load_laya_weights(&repo_abs);
-    let laya_decision = evaluate_laya_escalation(
-        ModelPool::BulkCoder,
-        &weights,
-        state.consecutive_failures,
-        state.thrash_count,
-        state.recent_denies,
-        state.rework_count,
-        touches_security,
-    );
-    let laya_calibration = serde_json::to_value(&laya_decision).unwrap_or(serde_json::Value::Null);
-    let (valid_packs, invalid_packs) = match crate::verify::load_active_packs(&repo_abs) {
-        Ok(packs) => (packs.into_iter().map(|p| p.language).collect(), Vec::new()),
-        Err(invalid) => (Vec::new(), invalid),
-    };
-    let language_packs = serde_json::json!({"valid": valid_packs, "invalid": invalid_packs});
-    let output = serde_json::json!({"policy_mode": "escalate_only", "escalate_check": escalate_check, "recommended_pool": recommended_pool, "consecutive_failures": state.consecutive_failures, "diff_files_count": changed.len(), "touches_security_or_schema": touches_security, "slop_metrics": slop_metrics, "hotspots": hotspots, "laya_calibration": laya_calibration, "language_packs": language_packs});
-    match serde_json::to_string_pretty(&output) {
-        Ok(json) => {
-            println!("{json}");
-            0
-        }
-        Err(e) => {
-            eprintln!("serialization error: {e}");
-            2
-        }
-    }
 }
 
 /// API keys and endpoints for cloud free providers, sourced from environment

@@ -216,54 +216,6 @@ fn search_lines(
     out
 }
 
-fn path_hotspot_match(touched: &str, module: &str) -> bool {
-    let norm = |s: &str| s.replace('\\', "/");
-    let (t, m) = (norm(touched), norm(module));
-    if t == m || t.ends_with(&format!("/{m}")) || m.ends_with(&format!("/{t}")) {
-        return true;
-    }
-    !t.is_empty() && t.rsplit('/').next().unwrap_or("") == m.rsplit('/').next().unwrap_or("")
-}
-
-fn hotspot_warning_text(hotspot: &Value) -> String {
-    let get = |key| hotspot.get(key).and_then(Value::as_str).unwrap_or("");
-    let short: String = get("reason").chars().take(80).collect();
-    let mut text = format!("JIT hotspot [{}]: {}", get("decision"), get("module"));
-    if !short.is_empty() {
-        text.push_str(&format!(" — {short}"));
-    }
-    text.push_str("; prefer targeted edits and run tests.");
-    crate::util::truncate_utf8(text, 200, "...")
-}
-
-fn curator_note(repo: &Path, session: &str, changed: &[String], dry_run: bool) -> Option<String> {
-    let raw = fs::read_to_string(repo.join(".storage/curator_hotspots.json")).ok()?;
-    let value: Value = serde_json::from_str(&raw).ok()?;
-    let hotspots = value.get("hotspots")?.as_array()?;
-    for file in changed {
-        let found = hotspots.iter().find(|h| {
-            h.get("module")
-                .and_then(Value::as_str)
-                .is_some_and(|m| path_hotspot_match(file, m))
-        });
-        if let Some(hotspot) = found {
-            let note = hotspot_warning_text(hotspot);
-            let module = hotspot.get("module").and_then(Value::as_str).unwrap_or("?");
-            if claim(
-                repo,
-                session,
-                &format!("hotspot|{module}"),
-                note.len(),
-                false,
-                dry_run,
-            ) {
-                return Some(note);
-            }
-        }
-    }
-    None
-}
-
 pub(crate) fn is_noise_partner(path: &str) -> bool {
     let lower = path.to_ascii_lowercase();
     if lower.starts_with("docs/")
@@ -283,12 +235,7 @@ pub(crate) fn is_noise_partner(path: &str) -> bool {
     )
 }
 
-fn edit_lines(
-    repo: &Path,
-    session: &str,
-    changed: &[String],
-    dry_run: bool,
-) -> (Vec<String>, Vec<String>) {
+fn edit_lines(repo: &Path, changed: &[String]) -> (Vec<String>, Vec<String>) {
     let changed_set: BTreeSet<&str> = changed.iter().map(String::as_str).collect();
     let is_test = |s: &str| s.contains("test") || s.contains("spec");
     let mut co: Vec<_> = codeintel::git_co_change_partners(repo, changed)
@@ -316,9 +263,6 @@ fn edit_lines(
             }
         }
         out.push(line);
-    }
-    if let Some(note) = curator_note(repo, session, changed, dry_run) {
-        out.push(note);
     }
     (out, partner_paths)
 }
@@ -407,7 +351,7 @@ pub(crate) fn build_post_hint(
             .collect();
         files.sort();
         files.dedup();
-        let (lines, partners) = edit_lines(repo, &session, &files, dry_run);
+        let (lines, partners) = edit_lines(repo, &files);
         let hint_paths = if partners.is_empty() {
             files.into_iter().take(5).collect()
         } else {
