@@ -43,6 +43,7 @@ mod ast;
 mod ast_tests;
 mod risk;
 mod run_record;
+mod run_record_ci;
 mod run_wrap;
 mod setup;
 mod skills;
@@ -259,6 +260,7 @@ fn run_command(cli: Cli, mode: hkit_core::OutputMode) -> u8 {
             owner_interventions,
             quota_units,
             quota_kind,
+            recorded,
         } => run_record::run_run_record(run_record::RunRecordArgs {
             repo,
             acceptance,
@@ -277,6 +279,7 @@ fn run_command(cli: Cli, mode: hkit_core::OutputMode) -> u8 {
             owner_interventions,
             quota_units,
             quota_kind,
+            recorded,
         }),
         Commands::Indio(args) => indio::run_indio(args, mode),
         Commands::Viny(args) => viny::run_viny(args, mode),

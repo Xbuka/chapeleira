@@ -39,6 +39,7 @@ specs:
   - CHA-S-010
   - CHA-S-011
   - CHA-S-012
+  - CHA-S-013
 status: active
 related:
   - docs/intent.md

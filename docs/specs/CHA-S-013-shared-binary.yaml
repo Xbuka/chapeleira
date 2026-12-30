@@ -1,0 +1,42 @@
+schema_version: spec/1
+id: CHA-S-013
+repo: chapeleira
+app: hkit
+milestone: CHA-M-V0.4
+title: Ship a released pixies other repos can use instead of their copies
+why: ADR-015 replaces the copies in quilombo and paje with the released binary, which needs a few missing features and a macOS build.
+delivery: implemented-unverified
+risk_class: medium
+owner_only: false
+depends_on:
+  - CHA-S-012
+in_scope:
+  - Validate contracts of checkouts on disk, so CI can gate the code under review
+  - Write a run_record for a command that already ran, refusing sensitive content
+  - Publish a macOS archive beside the Linux one, both listed in SHA256SUMS
+out_of_scope:
+  - The adlc_project.yaml projection for repositories outside the platform
+  - Changes in quilombo, paje and lago
+anchors:
+  - path: crates/hkit-cli/src/indio.rs
+    symbol: WorktreeContractStore
+    kind: struct
+verify_layers:
+  - unit
+  - ci
+acs:
+  - id: AC-1
+    layer: unit
+    statement: Contract validation of a checkout fails wherever the quilombo script fails
+    oracle: cargo test output and a mutation comparison of both validators
+    recipe: cargo test --workspace
+    threshold: "0 failures"
+  - id: AC-2
+    layer: unit
+    statement: Recording a finished run never executes the command and writes nothing when the input is sensitive or malformed
+    oracle: cargo test output
+    recipe: cargo test --workspace
+    threshold: "0 failures"
+tasks:
+  - CHA-T-013-01
+updated: "2026-12-30"

@@ -164,6 +164,46 @@ pub fn validate_milestone(file: &str, m: &MilestoneContract) -> Vec<ValidationIs
         "$.nfr_tradeoffs.mitigation",
         &m.nfr_tradeoffs.mitigation,
     );
+    for (idx, id) in m.depends_on.iter().enumerate() {
+        if !is_valid_milestone_id(id) {
+            let p = format!("$.depends_on[{idx}]");
+            push_issue(
+                &mut issues,
+                file,
+                &p,
+                format!("invalid milestone id '{id}'"),
+            );
+        }
+    }
+    let mut seen_repos = BTreeSet::new();
+    for (idx, repo) in m.active_repos.iter().flatten().enumerate() {
+        if !VALID_REPOS.contains(&repo.as_str()) || !seen_repos.insert(repo) {
+            let p = format!("$.active_repos[{idx}]");
+            push_issue(
+                &mut issues,
+                file,
+                &p,
+                format!("unknown or repeated repo '{repo}'"),
+            );
+        }
+    }
+    if m.nfr_tradeoffs.improves.is_empty() {
+        push_issue(
+            &mut issues,
+            file,
+            "$.nfr_tradeoffs.improves",
+            "must be non-empty",
+        );
+    }
+    for (name, items) in [
+        ("nfr_tradeoffs.improves", Some(&m.nfr_tradeoffs.improves)),
+        ("nfr_tradeoffs.degrades", Some(&m.nfr_tradeoffs.degrades)),
+        ("related", m.related.as_ref()),
+    ] {
+        for (idx, item) in items.into_iter().flatten().enumerate() {
+            check_no_line_anchor(&mut issues, file, &format!("$.{name}[{idx}]"), item);
+        }
+    }
     if !is_valid_iso_date(&m.updated) {
         push_issue(
             &mut issues,
@@ -195,6 +235,9 @@ pub fn validate_spec(file: &str, s: &SpecContract) -> Vec<ValidationIssue> {
             "$.repo",
             format!("unknown repo '{}'", s.repo),
         );
+    }
+    if s.app.as_deref().is_some_and(|app| app.is_empty()) {
+        push_issue(&mut issues, file, "$.app", "must be non-empty");
     }
     if !is_valid_milestone_id(&s.milestone) {
         push_issue(
@@ -234,6 +277,24 @@ pub fn validate_spec(file: &str, s: &SpecContract) -> Vec<ValidationIssue> {
     }
     for (idx, anchor) in s.anchors.iter().enumerate() {
         check_anchor(&mut issues, file, &format!("$.anchors[{idx}]"), anchor);
+    }
+    for (idx, id) in s.depends_on.iter().enumerate() {
+        if !is_valid_spec_id(id) {
+            let p = format!("$.depends_on[{idx}]");
+            push_issue(&mut issues, file, &p, format!("invalid spec id '{id}'"));
+        }
+    }
+    for (idx, diagram) in s.diagrams.iter().flatten().enumerate() {
+        let p = format!("$.diagrams[{idx}]");
+        check_no_line_anchor(&mut issues, file, &format!("{p}.title"), &diagram.title);
+        if diagram.mermaid.is_empty() {
+            push_issue(
+                &mut issues,
+                file,
+                &format!("{p}.mermaid"),
+                "must be non-empty",
+            );
+        }
     }
     let mut seen_layers = BTreeSet::new();
     if s.verify_layers.is_empty() {
@@ -435,6 +496,19 @@ pub fn validate_glossary(file: &str, g: &GlossaryContract) -> Vec<ValidationIssu
         }
         if let Some(ex) = &entry.example {
             check_no_line_anchor(&mut issues, file, &format!("{p}.example"), ex);
+        }
+        let mut seen_aliases = BTreeSet::new();
+        for (a, alias) in entry.aliases_forbidden.iter().flatten().enumerate() {
+            let path = format!("{p}.aliases_forbidden[{a}]");
+            check_no_line_anchor(&mut issues, file, &path, alias);
+            if !seen_aliases.insert(alias) {
+                push_issue(
+                    &mut issues,
+                    file,
+                    &path,
+                    format!("duplicate alias '{alias}'"),
+                );
+            }
         }
         let norm = entry.term.trim().to_ascii_lowercase();
         if !seen.insert(norm) {
