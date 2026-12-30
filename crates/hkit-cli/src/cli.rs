@@ -31,7 +31,15 @@ pub(crate) struct Cli {
         default_value_t = OutputModeArg::Normal
     )]
     pub(crate) output_mode: OutputModeArg,
-    #[arg(short = 'q', long = "compact", global = true, env = "HKIT_COMPACT")]
+    // Host shims export HKIT_COMPACT=1, so the variable accepts 1/0 as well as true/false.
+    #[arg(
+        short = 'q',
+        long = "compact",
+        global = true,
+        env = "HKIT_COMPACT",
+        action = clap::ArgAction::SetTrue,
+        value_parser = clap::builder::BoolishValueParser::new()
+    )]
     pub(crate) compact: bool,
     #[command(subcommand)]
     pub(crate) command: Commands,
