@@ -27,8 +27,8 @@ jobs:
       - name: Run lint
         run: cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings
 
-  test:
-    name: test
+  test-linux:
+    name: test-linux
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -41,6 +41,40 @@ jobs:
         uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
       - name: Run tests
         run: cargo test --workspace
+
+  # The only place the Seatbelt suites are guaranteed to run: agent sandboxes
+  # cannot nest them. GitHub-hosted on purpose, never a self-hosted runner (public repo).
+  test-macos:
+    name: test-macos
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Setup mise
+        uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+      - name: Run tests
+        run: cargo nextest run --workspace
+
+  # `test` is the required check in the branch ruleset: it passes only if both
+  # platforms passed (a skipped or cancelled job fails it).
+  test:
+    name: test
+    needs: [test-linux, test-macos]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require both platforms
+        env:
+          LINUX: ${{ needs.test-linux.result }}
+          MACOS: ${{ needs.test-macos.result }}
+        run: |
+          echo "linux=$LINUX macos=$MACOS"
+          [ "$LINUX" = success ] && [ "$MACOS" = success ]
 
   secret-scan:
     name: secret-scan

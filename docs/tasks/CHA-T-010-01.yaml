@@ -1,0 +1,30 @@
+schema_version: task/1
+id: CHA-T-010-01
+spec: CHA-S-010
+milestone: CHA-M-V0.4
+repo: chapeleira
+title: Run the Seatbelt suites in CI and skip them only when sandboxed
+objective: Stop hkit verify from failing inside agent sandboxes without losing coverage of the skipped suites.
+executor_hint: claude
+acs:
+  - AC-1
+  - AC-2
+anchors:
+  - path: crates/hkit-cli/src/bronze_os.rs
+    symbol: nested_sandbox
+    kind: function
+touch:
+  - scripts/nextest.sh
+  - .harness/config.yaml
+  - .github/workflows/ci.yml
+  - AGENTS.md
+tests_frozen:
+  - crates/hkit-cli/tests/autoresearch_frozen.rs
+  - crates/hkit-cli/tests/autoresearch_isolation.rs
+verify_commands:
+  - cargo fmt --all -- --check
+  - cargo clippy --workspace --all-targets -- -D warnings
+  - sh scripts/nextest.sh
+done_when: A sandboxed agent gets a passing receipt, and the test check covers macOS.
+max_diff_lines: 250
+updated: "2026-12-30"
