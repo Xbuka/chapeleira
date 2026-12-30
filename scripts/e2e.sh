@@ -15,20 +15,22 @@ expect() { # expect <case> <exit code> <text in output> <command...>
   local name="$1" want="$2" text="$3" got=0 out
   shift 3
   out="$("$@" 2>&1)" || got=$?
-  printf '\n## %s\nexit: %s (expected %s)\n%s\n' "$name" "$got" "$want" "$out" | head -c 4000 | tee -a "$LOG"
+  # Cut in the shell: piping into `head` can kill the writer with SIGPIPE.
+  printf '\n## %s\nexit: %s (expected %s)\n%s\n' "$name" "$got" "$want" "${out:0:4000}" | tee -a "$LOG"
   if [ "$got" != "$want" ] || ! grep -qF -- "$text" <<< "$out"; then
     printf '\nFAIL: %s\n' "$name" | tee -a "$LOG"
     exit 1
   fi
 }
 
+# Away from the user's git settings, such as commit signing or global hooks.
+export HOME="$WORK/home" GIT_CONFIG_NOSYSTEM=1
+mkdir -p "$HOME"
 git init -q "$WORK/repo"
 cd "$WORK/repo"
 printf 'version: 1\nproject_name: e2e\nstacks: [rust]\n' > harness.yaml
 git add harness.yaml
 git -c user.name=e2e -c user.email=e2e@example.invalid commit -qm init
-export HOME="$WORK/home"
-mkdir -p "$HOME"
 # A made-up value in the shape of a token, assembled so that no scanner sees it in the source.
 FAKE="ghp_$(printf 'a%.0s' $(seq 36))"
 
