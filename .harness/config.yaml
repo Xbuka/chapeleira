@@ -33,7 +33,6 @@ verify_commands:
   rust:
     - cargo fmt --all -- --check
     - cargo clippy --workspace --all-targets -- -D warnings
-    # Skips only the suites that cannot run inside an agent sandbox; CI runs them.
     - sh scripts/nextest.sh
     - cargo test --workspace --doc -q
 
