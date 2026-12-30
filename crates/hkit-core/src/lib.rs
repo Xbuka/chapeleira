@@ -30,6 +30,7 @@ pub mod indio;
 pub mod indio_validate;
 mod indio_validate_rules;
 pub mod intel;
+pub mod knowledge;
 pub mod llm_calls;
 pub mod loop_guard;
 pub mod metrics;

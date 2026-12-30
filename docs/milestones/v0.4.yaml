@@ -5,22 +5,28 @@ kind: improvement
 repo: chapeleira
 scope: repo
 parent_milestone: LAG-M-V0.4
-title: Intent Metrics 3 and 4 Instrumentation
-objective: Let hkit run-record capture owner interventions and quota consumption so the LAG-M-V0.4 baseline starts with real receipts.
+title: Intent Metrics Instrumentation and Knowledge Packs
+objective: Let hkit run-record capture owner interventions and quota consumption so the LAG-M-V0.4 baseline starts with real receipts, and read knowledge packs fail-closed.
 depends_on:
   - CHA-M-V0.1
 in_scope:
   - Optional owner_interventions, cost.quota_units and cost.quota_kind in hkit run-record
+  - Read-only, fail-closed knowledge_pack/1 consumption in hkit indio
   - Verify that passes in an agent sandbox, with the Seatbelt suites enforced by macOS CI (fewer owner interventions)
 out_of_scope:
   - Automatic collection of owner events or provider quota
-  - knowledge_pack/1 consumption
+  - Automatic injection of knowledge pack entries into agent context
 exit_criteria:
   - id: EC-1
     statement: run-record output stays valid run_record/1 with and without the new flags, and unmeasured values are never written as zero
     metric: run_record_schema_valid_rate
     threshold: "100%"
     proof: cargo test --workspace and schema validation of both outputs against the lago run_record schema
+  - id: EC-2
+    statement: expired, tampered or unredacted knowledge_pack/1 files are refused
+    metric: invalid_pack_refusal_rate
+    threshold: "100%"
+    proof: cargo test --workspace knowledge
 nfr_tradeoffs:
   improves:
     - Measurable owner-intervention and quota efficiency per verified change
@@ -28,6 +34,7 @@ nfr_tradeoffs:
     - Values are caller-supplied, so their accuracy depends on the caller
   mitigation: Leave a metric absent when it was not measured.
 specs:
+  - CHA-S-008
   - CHA-S-009
   - CHA-S-010
 status: active

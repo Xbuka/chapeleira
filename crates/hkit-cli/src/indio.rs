@@ -8,6 +8,7 @@ use hkit_core::indio::{
     ContractSource, ContractStore,
 };
 use hkit_core::indio_validate::validate_store;
+use hkit_core::knowledge::{parse_pack, verify_sources, KnowledgePack, PackScope};
 use hkit_core::{is_valid_brain_repo, OutputMode};
 use serde_json::Value;
 use std::env;
@@ -440,6 +441,55 @@ fn dispatch(
             );
             Ok(0)
         }
+        IndioAction::Knowledge { .. } => Err("knowledge packs do not use the brain".into()),
+    }
+}
+
+/// Read a pack and verify its sources against `main` of the repo it was built from.
+/// The pack file itself is never written.
+fn load_knowledge(
+    repo_root: &Path,
+    pack_path: &Path,
+    slice_id: Option<&str>,
+) -> Result<KnowledgePack, String> {
+    let json = std::fs::read_to_string(pack_path)
+        .map_err(|e| format!("cannot read knowledge pack: {e}"))?;
+    let pack = parse_pack(&json, chrono::Utc::now(), slice_id)?;
+    let local = crate::config::load_harness_config(repo_root)?
+        .map_or_else(|| dir_label(repo_root), |cfg| cfg.project_name);
+    let name = pack.repo.rsplit('/').next().unwrap_or_default();
+    let source_dir = if name == local {
+        repo_root.to_path_buf()
+    } else if pack.scope == PackScope::Global {
+        sibling_brain_dir(repo_root, &format!("Xbuka/{name}"))
+            .ok_or_else(|| format!("no sibling checkout for pack repo '{}'", pack.repo))?
+    } else {
+        return Err(format!(
+            "pack is scoped to '{}', not to this repo '{local}'",
+            pack.repo
+        ));
+    };
+    let store = GitMainContractStore::open(&source_dir, name)?;
+    verify_sources(&pack, |path| store.read_file(path))?;
+    Ok(pack)
+}
+
+fn run_knowledge(repo_root: &Path, pack_path: &Path, slice_id: Option<&str>, as_json: bool) -> u8 {
+    match load_knowledge(repo_root, pack_path, slice_id) {
+        Ok(pack) if as_json => emit_json(&pack),
+        Ok(pack) => {
+            println!("pack: {} ({})", pack.pack_id, pack.generated_at);
+            for source in &pack.sources {
+                for entry in &source.entries {
+                    println!("\n--- {} [{}]\n{}", source.path, entry.title, entry.content);
+                }
+            }
+            0
+        }
+        Err(err) => {
+            eprintln!("FAIL [HG-INDIO] {err}");
+            2
+        }
     }
 }
 
@@ -447,6 +497,9 @@ fn dispatch(
 pub(crate) fn run_indio(args: IndioArgs, mode: OutputMode) -> u8 {
     let repo_root = crate::cli::repo_root(&args.repo);
     let as_json = args.json || mode == OutputMode::Json;
+    if let IndioAction::Knowledge { pack, slice_id } = &args.action {
+        return run_knowledge(&repo_root, pack, slice_id.as_deref(), as_json);
+    }
     let (brain, brain_dir) = match resolve_brain_store(&args, &repo_root) {
         Ok(pair) => pair,
         Err(err) => {
