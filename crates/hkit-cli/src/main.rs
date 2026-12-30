@@ -1,6 +1,5 @@
 #![forbid(unsafe_code)]
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-mod autoresearch;
 mod baseline;
 mod bots;
 mod bronze_os;
@@ -333,7 +332,6 @@ fn run_command(cli: Cli, mode: hkit_core::OutputMode) -> u8 {
             quota_units,
             quota_kind,
         }),
-        Commands::Autoresearch { action } => autoresearch::run(action),
         Commands::Indio(args) => indio::run_indio(args, mode),
         Commands::Viny(args) => viny::run_viny(args, mode),
         Commands::External(args) => {
