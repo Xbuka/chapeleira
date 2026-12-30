@@ -347,26 +347,6 @@ impl opentelemetry::propagation::Extractor for EnvCarrier<'_> {
     }
 }
 
-/// Attributes for `llm.call` spans (GenAI semantic conventions).
-pub fn llm_call_attributes(
-    system: &str,
-    model: &str,
-    input_tokens: i64,
-    output_tokens: i64,
-    finish_reason: &str,
-    cost_usd: f64,
-) -> Vec<KeyValue> {
-    vec![
-        KeyValue::new("gen_ai.system", system.to_owned()),
-        KeyValue::new("gen_ai.request.model", model.to_owned()),
-        KeyValue::new("gen_ai.operation.name", "chat".to_owned()),
-        KeyValue::new("gen_ai.usage.input_tokens", input_tokens),
-        KeyValue::new("gen_ai.usage.output_tokens", output_tokens),
-        KeyValue::new("gen_ai.usage.cost_usd", cost_usd),
-        KeyValue::new("gen_ai.response.finish_reason", finish_reason.to_owned()),
-    ]
-}
-
 /// Serialize OTel key/value attributes into the OTLP/JSON `{key, value}`
 /// shape used by the file exporter, preserving int vs string value types so
 /// `attr`/`attr_i64` can read them back.
@@ -551,20 +531,6 @@ mod tests {
 
     #[test]
     fn attribute_helpers_match_semantic_conventions() {
-        let llm = llm_call_attributes("centai", "m1", 10, 4, "stop", 0.05);
-        let keys: Vec<&str> = llm.iter().map(|kv| kv.key.as_str()).collect();
-        assert_eq!(
-            keys,
-            vec![
-                "gen_ai.system",
-                "gen_ai.request.model",
-                "gen_ai.operation.name",
-                "gen_ai.usage.input_tokens",
-                "gen_ai.usage.output_tokens",
-                "gen_ai.usage.cost_usd",
-                "gen_ai.response.finish_reason",
-            ]
-        );
         let verify = verify_span_attributes("PASS", 3, 3, 0, "blake3:abc");
         assert_eq!(verify[0].value.as_str(), "PASS");
         let tool = tool_call_attributes("write", "pre");
