@@ -30,7 +30,7 @@ git init -q "$WORK/repo"
 cd "$WORK/repo"
 printf 'version: 1\nproject_name: e2e\nstacks: [rust]\n' > harness.yaml
 git add harness.yaml
-git -c user.name=e2e -c user.email=e2e@example.invalid commit -qm init
+git -c user.name=e2e -c user.email=e2e commit -qm init
 # A made-up value in the shape of a token, assembled so that no scanner sees it in the source.
 FAKE="ghp_$(printf 'a%.0s' $(seq 36))"
 
