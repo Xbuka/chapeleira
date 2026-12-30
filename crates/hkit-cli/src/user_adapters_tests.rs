@@ -348,3 +348,12 @@ fn test_merge_preserves_file_mode_and_symlinked_dotfile() {
     assert!(home.join("dotfiles/settings.json.hkit.bak").exists());
     let _ = fs::remove_dir_all(&home);
 }
+
+#[test]
+fn test_installed_ts_templates_import_no_sibling_file() {
+    // Each template is written alone into the host's plugin dir.
+    for template in [OPENCODE_PLUGIN_TEMPLATE, PI_EXTENSION_TEMPLATE] {
+        assert!(!template.contains("from \"./"));
+        assert!(!template.contains("from \"../"));
+    }
+}

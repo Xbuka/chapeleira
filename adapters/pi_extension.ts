@@ -2,7 +2,24 @@ import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { randomBytes } from "node:crypto";
-import { findHarnessRoot, hasHarnessConfig } from "./harness_root.ts";
+
+// Inlined on purpose: the installer copies this file alone, so it cannot import a sibling.
+/** A directory carries a harness contract via `.harness/config.yaml` or legacy `harness.yaml`. */
+function hasHarnessConfig(dir: string): boolean {
+  return existsSync(join(dir, ".harness", "config.yaml")) || existsSync(join(dir, "harness.yaml"));
+}
+
+/** Walk parent dirs to the nearest harness contract, stopping at the git root. */
+function findHarnessRoot(start: string): string | null {
+  let dir = start;
+  while (true) {
+    if (hasHarnessConfig(dir)) return dir;
+    if (existsSync(join(dir, ".git"))) return null;
+    const parent = dirname(dir);
+    if (parent === dir) return null;
+    dir = parent;
+  }
+}
 
 type HookResult = { block: boolean; reason?: string; context?: string };
 
