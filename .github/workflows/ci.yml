@@ -103,7 +103,7 @@ jobs:
       - name: Setup mise
         uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
       - name: Build the binary
-        run: cargo build --release -p hkit-cli
+        run: cargo build --release --locked -p hkit-cli
       - name: Run it end to end
         run: bash scripts/e2e.sh target/release/pixies _lago "$RUNNER_TEMP/e2e.log"
       # Readable on the run page, also from a phone, without downloading the artifact.

@@ -44,7 +44,7 @@ expect "hook blocks a secret in the command line" 2 "HG-SECRET-ARGV" hook "curl 
 
 expect "run-record writes a receipt" 0 "written to" \
   "$PIXIES" run-record --repo . --acceptance "cargo test" --exit-code 0 --out "$WORK/receipt.json"
-expect "the receipt says pass" 0 '"verdict": "pass"' cat "$WORK/receipt.json"
+expect "the receipt says pass" 0 "true" jq -e '.verdict == "pass"' "$WORK/receipt.json"
 expect "run-record refuses sensitive content" 1 "refused sensitive content" \
   "$PIXIES" run-record --repo . --acceptance "curl $FAKE" --exit-code 0 --out "$WORK/refused.json"
 expect "and writes no file" 1 "" test -e "$WORK/refused.json"
