@@ -5,8 +5,13 @@
 node = "26.13.1"
 bun = "1.4.4"
 gitleaks = "8.28.0"
+lefthook = "2.3.3"
 actionlint = "1.7.7"
 cargo-nextest = "0.9.154"
+
+# `mise install` after cloning also installs the Git hooks.
+[hooks]
+postinstall = "lefthook install"
 
 [tasks.test]
 description = "Rust workspace tests (hkit-core, hkit-cli)"
@@ -49,3 +54,7 @@ run = "hkit intel --diff --jit --repo ."
 [tasks."hkit:stop"]
 description = "hkit stop hook (continuation / telemetry check)"
 run = "hkit hook stop --repo ."
+
+[tasks.secret-scan]
+description = "Run the shared secret check on the whole tree"
+run = "lefthook run secret-scan"
