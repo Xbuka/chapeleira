@@ -23,6 +23,6 @@ verify_commands:
   - cargo fmt --all -- --check
   - cargo clippy --workspace --all-targets -- -D warnings
   - cargo test --workspace
-done_when: The command is gone and fmt, clippy, tests and the secret scan are clean; the line budget counts added lines, since the rest is deletion.
+done_when: The stop hook no longer reads transcripts for cost, and fmt, clippy, tests and the secret scan are clean; the line budget counts added lines.
 max_diff_lines: 750
 updated: "2026-12-30"
