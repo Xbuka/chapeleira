@@ -5,7 +5,7 @@ app: hkit
 milestone: CHA-M-V0.4
 title: Remove the hkit extras that another repo owns or nobody uses
 why: ADR-015 narrows hkit to policy and evidence; the owner approved removing the extras now.
-delivery: partial
+delivery: implemented-unverified
 risk_class: medium
 owner_only: false
 depends_on:
@@ -42,4 +42,5 @@ tasks:
   - CHA-T-011-02
   - CHA-T-011-03
   - CHA-T-011-04
+  - CHA-T-011-05
 updated: "2026-12-30"

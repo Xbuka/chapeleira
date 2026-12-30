@@ -2,7 +2,6 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use serde::{Deserialize, Serialize};
-use std::fmt;
 
 pub mod allowlist;
 pub mod atr;
@@ -33,10 +32,7 @@ pub mod loop_guard;
 pub mod mise;
 pub mod otel;
 pub mod output;
-pub mod providers;
-pub mod quota;
 pub mod risk;
-pub mod route;
 pub mod rule_scores;
 pub mod shell_policy;
 mod shell_scan;
@@ -58,9 +54,6 @@ pub use intel::*;
 pub use loop_guard::*;
 pub use mise::*;
 pub use output::*;
-pub use providers::*;
-pub use quota::*;
-pub use route::*;
 pub use shell_policy::git_commit_target_dir;
 pub use verify::*;
 
@@ -232,74 +225,6 @@ pub enum ModelPool {
     Dreamer,
     Lucid,
     Architect,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct DiscoveredModel {
-    pub provider: String,
-    pub slug: String,
-    pub available: bool,
-    #[serde(default)]
-    pub is_deprecated: bool,
-    pub status_code: Option<u16>,
-    pub capability_tier: u8,
-    pub cost_tier: u8,
-    pub context_window: u32,
-    #[serde(default)]
-    pub hit_rate_bps: Option<u16>,
-    #[serde(default)]
-    pub supports_vision: bool,
-    #[serde(default)]
-    pub runtime: String,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct RouteSelection {
-    pub pool: ModelPool,
-    pub primary: String,
-    pub fallback: Option<String>,
-    pub candidates_considered: usize,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub enum RouteError {
-    NoHealthyModel { pool: ModelPool },
-}
-
-impl fmt::Display for RouteError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::NoHealthyModel { pool } => {
-                write!(f, "no healthy model available for pool {pool:?}")
-            }
-        }
-    }
-}
-
-impl std::error::Error for RouteError {}
-
-/// Deterministic, Sans-IO Laya weights calibrated from >= 200 real routing outcomes.
-/// Reads canonical `*_weight_bps` fields; extra keys (e.g. `*_weight`, `mode`) are ignored.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct LayaWeights {
-    pub error_weight_bps: u32,
-    pub thrash_weight_bps: u32,
-    pub deny_weight_bps: u32,
-    pub rework_weight_bps: u32,
-    pub escalate_threshold_bps: u32,
-    pub sample_size: u64,
-}
-
-/// Pure outcome of a Laya escalation evaluation (no I/O, no side effects).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct LayaDecision {
-    pub current_pool: ModelPool,
-    pub recommended_pool: ModelPool,
-    pub risk_score_bps: u32,
-    pub escalate_threshold_bps: u32,
-    pub escalated: bool,
-    pub fallback_triggered: bool,
-    pub mode: String,
 }
 
 /// How `hkit verify` derives pass/fail counts from a stack's command output.

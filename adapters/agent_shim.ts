@@ -204,7 +204,7 @@ async function main() {
   if (!process.env.ORCA_AGENT_SESSION_ID) return run([REAL, ...args])
   // Gate 3: discovery/help/version/auth/mcp calls are short-lived utility
   // invocations, not agent sessions. Wrapping them spawns spurious
-  // `wrap_<session_id>` runs (e.g. `hkit route` calling `opencode models`).
+  // `wrap_<session_id>` runs (e.g. a helper calling `opencode models`).
   if (UTILITY.has(args[0] ?? "")) return run([REAL, ...args])
   // SPEC-H48: drop foreign VIRTUAL_ENV before any agent session path.
   dropForeignVenv(process.env, process.cwd(), topLevel)
