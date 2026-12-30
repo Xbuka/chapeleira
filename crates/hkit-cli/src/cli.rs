@@ -535,6 +535,13 @@ pub(crate) enum IndioAction {
     Status,
     /// Validate Plane 1 YAML contracts strictly from `main` (fail-closed).
     Validate,
+    /// Verify a `knowledge_pack/1` file and print its entries (fail-closed).
+    Knowledge {
+        pack: PathBuf,
+        /// Spec or task id; required for a slice-scoped pack.
+        #[arg(long)]
+        slice_id: Option<String>,
+    },
 }
 
 #[derive(Args)]

@@ -280,3 +280,27 @@ fn indio_reads_real_sibling_lago_main_when_present() -> Result<(), String> {
     assert!(schema.contains("run_record"));
     Ok(())
 }
+
+#[test]
+fn knowledge_refuses_a_pack_scoped_to_another_repo() {
+    let dir = std::env::temp_dir().join(format!("hkit-knowledge-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).ok();
+    let path = dir.join("pack.json");
+    let pack = serde_json::json!({
+        "schema_version": "knowledge_pack/1", "pack_id": "p", "version": "v",
+        "repo": "Xbuka/elsewhere", "scope": "repo",
+        "generated_at": chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string(),
+        "ttl_days": 1, "redacted": true,
+        "redaction_report": {"scanner": "gitleaks", "scanner_version": "8",
+            "findings": 0, "report_sha256": "a".repeat(64)},
+        "provenance": {"commit_sha": "abcdef1", "generator": "tempo-palavras"},
+        "sources": [{"path": "AGENTS.md", "sha256": "b".repeat(64),
+            "anchor_symbol": "A", "kind": "section", "entries": []}],
+    });
+    std::fs::write(&path, pack.to_string()).ok();
+    let refused = super::load_knowledge(&dir, &path, None);
+    std::fs::remove_dir_all(&dir).ok();
+    assert!(refused
+        .err()
+        .is_some_and(|e| e.contains("not to this repo")));
+}

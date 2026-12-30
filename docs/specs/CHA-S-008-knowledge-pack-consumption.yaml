@@ -1,0 +1,48 @@
+schema_version: spec/1
+id: CHA-S-008
+repo: chapeleira
+app: hkit
+milestone: CHA-M-V0.4
+title: Read grounded knowledge packs in hkit indio, fail closed
+why: Agents need scoped OKF memory from tempo packs without trusting a stale, edited or unredacted file.
+delivery: verified
+risk_class: medium
+owner_only: false
+depends_on:
+  - CHA-S-002
+in_scope:
+  - hkit indio knowledge verifies one knowledge_pack/1 file and prints its entries
+  - Redaction, TTL, scope and source checks, with each entry rebuilt from main
+out_of_scope:
+  - Generating or writing packs
+  - Automatic injection of pack entries into hook context advice
+  - Signing packs
+anchors:
+  - path: crates/hkit-core/src/knowledge.rs
+    symbol: parse_pack
+    kind: function
+  - path: crates/hkit-core/src/knowledge.rs
+    symbol: verify_sources
+    kind: function
+  - path: crates/hkit-cli/src/indio.rs
+    symbol: load_knowledge
+    kind: function
+verify_layers:
+  - unit
+  - ci
+acs:
+  - id: AC-1
+    layer: unit
+    statement: Expired, tampered, unredacted and out-of-scope packs are refused
+    oracle: Rust unit tests
+    recipe: cargo test --workspace knowledge
+    threshold: "100% pass"
+  - id: AC-2
+    layer: ci
+    statement: fmt, clippy -D warnings, workspace tests and gitleaks pass with zero warnings
+    oracle: all checks exit 0
+    recipe: cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings
+    threshold: "0 warnings"
+tasks:
+  - CHA-T-008-01
+updated: "2026-12-29"
