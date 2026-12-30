@@ -241,7 +241,9 @@ fn indio_validate_fails_closed_on_line_numbers_and_running_state() -> Result<(),
             brain: Some(dir.to_string_lossy().to_string()),
             brain_only: true,
             json: true,
-            action: IndioAction::Validate,
+            action: IndioAction::Validate {
+                worktree: Vec::new(),
+            },
         };
         assert_eq!(run_indio(args, OutputMode::Json), 2);
         Ok(())
@@ -303,4 +305,27 @@ fn knowledge_refuses_a_pack_scoped_to_another_repo() {
     assert!(refused
         .err()
         .is_some_and(|e| e.contains("not to this repo")));
+}
+
+#[test]
+fn worktree_validation_reads_the_files_on_disk_and_fails_closed() -> Result<(), String> {
+    let dir = temp_repo("worktree")?;
+    assert!(
+        WorktreeContractStore::open(&dir).is_err(),
+        "no docs/ directory"
+    );
+    let specs = dir.join("docs/specs");
+    fs::create_dir_all(&specs).map_err(|e| e.to_string())?;
+    fs::write(
+        specs.join("bad.yaml"),
+        "schema_version: spec/1\ntitle: 42\n",
+    )
+    .map_err(|e| e.to_string())?;
+    let store = WorktreeContractStore::open(&dir)?;
+    let report = hkit_core::indio_validate::validate_store(&[&store]);
+    assert_eq!(report.checked_files, 1);
+    assert!(report.issues.iter().any(|i| i.path == "$.title"));
+    assert!(store.read_file("../outside.yaml").is_err());
+    let _ = fs::remove_dir_all(&dir);
+    Ok(())
 }

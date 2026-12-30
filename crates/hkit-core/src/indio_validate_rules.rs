@@ -196,6 +196,9 @@ pub fn validate_spec(file: &str, s: &SpecContract) -> Vec<ValidationIssue> {
             format!("unknown repo '{}'", s.repo),
         );
     }
+    if s.app.as_deref().is_some_and(|app| app.is_empty()) {
+        push_issue(&mut issues, file, "$.app", "must be non-empty");
+    }
     if !is_valid_milestone_id(&s.milestone) {
         push_issue(
             &mut issues,

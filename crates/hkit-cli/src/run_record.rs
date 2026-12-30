@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
+use crate::run_record_ci::{check_recorded, RecordedArgs};
 use crate::util::{format_utc_iso, git_head_sha};
 
 /// Cost regime of `quota_units`; values of different kinds are never summed.
@@ -70,8 +71,8 @@ struct RunRecord {
     agent: String,
     provider: String,
     model: String,
-    started_at: String,
-    finished_at: String,
+    started_at: Option<String>,
+    finished_at: Option<String>,
     cost: CostBlock,
     #[serde(skip_serializing_if = "Option::is_none")]
     owner_interventions: Option<u64>,
@@ -85,6 +86,7 @@ struct RunRecord {
 }
 
 pub struct RunRecordArgs {
+    pub recorded: RecordedArgs,
     pub repo: PathBuf,
     pub acceptance: String,
     pub attempt: i64,
@@ -273,12 +275,51 @@ fn now_iso() -> String {
 
 pub fn run_run_record(args: RunRecordArgs) -> u8 {
     let repo = args.repo.clone();
-    let sha = git_head_sha(&repo);
+    let recorded = args.recorded.clone();
+    let sha = recorded.sha.clone().unwrap_or_else(|| git_head_sha(&repo));
+    let repo_name = recorded
+        .repo_name
+        .clone()
+        .unwrap_or_else(|| resolve_repo_name(&repo));
+    let agent = recorded.agent.clone().unwrap_or_else(|| "hkit".to_string());
     let cache_mode = current_cache_mode();
 
-    let started_at = now_iso();
-    let (exit_code, output, measured_latency_s) = run_acceptance(&repo, &args.acceptance);
-    let finished_at = now_iso();
+    let (exit_code, output, measured_latency_s, started_at, finished_at) = match recorded.exit_code
+    {
+        Some(code) => {
+            if let Err(e) = check_recorded(
+                &sha,
+                args.attempt,
+                [
+                    recorded.started_at.as_deref(),
+                    recorded.finished_at.as_deref(),
+                ],
+                &[
+                    ("repo", &repo_name),
+                    ("command", &args.acceptance),
+                    ("agent", &agent),
+                    ("provider", &args.provider),
+                    ("model", &args.model),
+                ],
+            ) {
+                eprintln!("FAIL [run-record] {e}");
+                return 1;
+            }
+            let seed = format!("{}\n{code}\n{sha}", args.acceptance);
+            (
+                code,
+                seed,
+                0.0,
+                recorded.started_at.clone(),
+                recorded.finished_at.clone(),
+            )
+        }
+        None => {
+            let started = now_iso();
+            let (code, output, latency) = run_acceptance(&repo, &args.acceptance);
+            (code, output, latency, Some(started), Some(now_iso()))
+        }
+    };
 
     let verdict = if exit_code == 0 { "pass" } else { "fail" };
     let latency_s = if args.latency > 0.0 {
@@ -330,7 +371,12 @@ pub fn run_run_record(args: RunRecordArgs) -> u8 {
     }
 
     let mut artifacts = Vec::new();
-    for rel in ["Cargo.toml", "AGENTS.md"] {
+    // A recorded run says nothing about the files on this disk.
+    let artifact_files: &[&str] = match recorded.exit_code {
+        Some(_) => &[],
+        None => &["Cargo.toml", "AGENTS.md"],
+    };
+    for rel in artifact_files {
         let p = repo.join(rel);
         if p.is_file() {
             if let Some(hash) = sha256_file(&p) {
@@ -347,11 +393,11 @@ pub fn run_run_record(args: RunRecordArgs) -> u8 {
     let record = RunRecord {
         schema_version: "run_record/1".to_string(),
         record_id: record_id.clone(),
-        repo: resolve_repo_name(&repo),
+        repo: repo_name,
         sha,
-        workflow: "local".to_string(),
+        workflow: recorded.workflow.unwrap_or_else(|| "local".to_string()),
         attempt: args.attempt,
-        agent: "hkit".to_string(),
+        agent,
         provider: args.provider,
         model: args.model,
         started_at,

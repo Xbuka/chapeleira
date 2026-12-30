@@ -250,7 +250,54 @@ fn list_yaml(store: &dyn ContractStore, rel_dir: &str) -> Result<Vec<String>, St
     Ok(files)
 }
 
-/// Validate one or more `ContractStore`s strictly on `main`, including cross-references.
+/// A listed contract that cannot be read is an issue, never a silent skip.
+fn read_listed(
+    store: &dyn ContractStore,
+    path: &str,
+    file: &str,
+    issues: &mut Vec<ValidationIssue>,
+) -> Option<String> {
+    let raw = store
+        .read_file(path)
+        .map_err(|e| push_issue(issues, file, "$", e))
+        .ok()?;
+    // A syntax error is reported by the typed parse that follows.
+    if let Ok(value) = yaml_serde::from_str::<yaml_serde::Value>(&raw) {
+        check_string_scalars(issues, file, "$", &value);
+    }
+    Some(raw)
+}
+
+/// The schemas type every scalar as a string except these; YAML would coerce the rest silently.
+const NON_STRING_KEYS: &[&str] = &["owner_only", "max_diff_lines"];
+
+fn check_string_scalars(
+    issues: &mut Vec<ValidationIssue>,
+    file: &str,
+    path: &str,
+    value: &yaml_serde::Value,
+) {
+    use yaml_serde::Value;
+    match value {
+        Value::Mapping(map) => {
+            for (key, item) in map {
+                let key = key.as_str().unwrap_or_default();
+                if !NON_STRING_KEYS.contains(&key) {
+                    check_string_scalars(issues, file, &format!("{path}.{key}"), item);
+                }
+            }
+        }
+        Value::Sequence(items) => {
+            for (idx, item) in items.iter().enumerate() {
+                check_string_scalars(issues, file, &format!("{path}[{idx}]"), item);
+            }
+        }
+        Value::Number(_) | Value::Bool(_) => push_issue(issues, file, path, "must be a string"),
+        _ => {}
+    }
+}
+
+/// Validate one or more `ContractStore`s (`main` or a worktree), including cross-references.
 pub fn validate_store(stores: &[&dyn ContractStore]) -> ValidationReport {
     let mut report = ValidationReport {
         sources: Vec::new(),
@@ -267,7 +314,7 @@ pub fn validate_store(stores: &[&dyn ContractStore]) -> ValidationReport {
 
     for store in stores {
         let source = store.source();
-        if source.git_ref != "main" {
+        if source.git_ref != "main" && source.git_ref != "worktree" {
             push_issue(
                 &mut report.issues,
                 &source.repo,
@@ -281,6 +328,9 @@ pub fn validate_store(stores: &[&dyn ContractStore]) -> ValidationReport {
             let file = format!("{label}::docs/glossary.yaml");
             report.checked_files += 1;
             report.glossaries += 1;
+            if let Ok(value) = yaml_serde::from_str::<yaml_serde::Value>(&raw) {
+                check_string_scalars(&mut report.issues, &file, "$", &value);
+            }
             match yaml_serde::from_str::<GlossaryContract>(&raw) {
                 Ok(g) => report.issues.extend(validate_glossary(&file, &g)),
                 Err(e) => push_issue(
@@ -294,7 +344,7 @@ pub fn validate_store(stores: &[&dyn ContractStore]) -> ValidationReport {
         for path in list_yaml(*store, "docs/milestones").unwrap_or_default() {
             let file = format!("{label}::{path}");
             report.checked_files += 1;
-            let Ok(raw) = store.read_file(&path) else {
+            let Some(raw) = read_listed(*store, &path, &file, &mut report.issues) else {
                 continue;
             };
             match yaml_serde::from_str::<MilestoneContract>(&raw) {
@@ -322,7 +372,7 @@ pub fn validate_store(stores: &[&dyn ContractStore]) -> ValidationReport {
         for path in list_yaml(*store, "docs/specs").unwrap_or_default() {
             let file = format!("{label}::{path}");
             report.checked_files += 1;
-            let Ok(raw) = store.read_file(&path) else {
+            let Some(raw) = read_listed(*store, &path, &file, &mut report.issues) else {
                 continue;
             };
             match yaml_serde::from_str::<SpecContract>(&raw) {
@@ -350,7 +400,7 @@ pub fn validate_store(stores: &[&dyn ContractStore]) -> ValidationReport {
         for path in list_yaml(*store, "docs/tasks").unwrap_or_default() {
             let file = format!("{label}::{path}");
             report.checked_files += 1;
-            let Ok(raw) = store.read_file(&path) else {
+            let Some(raw) = read_listed(*store, &path, &file, &mut report.issues) else {
                 continue;
             };
             match yaml_serde::from_str::<TaskContract>(&raw) {

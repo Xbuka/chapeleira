@@ -114,6 +114,74 @@ impl ContractStore for GitMainContractStore {
     }
 }
 
+/// Read-only `ContractStore` over the files of a checkout, for CI on the code under review.
+/// Lists a directory's own files only and refuses anything that resolves outside the checkout.
+#[derive(Debug, Clone)]
+pub(crate) struct WorktreeContractStore {
+    root: PathBuf,
+    source: ContractSource,
+}
+
+impl WorktreeContractStore {
+    pub(crate) fn open(dir: &Path) -> Result<Self, String> {
+        let root = dir
+            .canonicalize()
+            .map_err(|e| format!("cannot open {}: {e}", dir.display()))?;
+        if !root.join("docs").is_dir() {
+            return Err(format!("{} has no docs/ directory", dir.display()));
+        }
+        Ok(Self {
+            source: ContractSource {
+                repo: crate::run_record::resolve_repo_name(&root),
+                git_ref: "worktree".to_string(),
+                commit_sha: String::new(),
+                adapter: "worktree".to_string(),
+            },
+            root,
+        })
+    }
+
+    fn resolve(&self, rel_path: &str) -> Result<PathBuf, String> {
+        let safe = check_rel_path(rel_path)?;
+        let full = self
+            .root
+            .join(&safe)
+            .canonicalize()
+            .map_err(|e| format!("cannot read '{safe}': {e}"))?;
+        if !full.starts_with(&self.root) {
+            return Err(format!("'{safe}' resolves outside the checkout"));
+        }
+        Ok(full)
+    }
+}
+
+impl ContractStore for WorktreeContractStore {
+    fn source(&self) -> ContractSource {
+        self.source.clone()
+    }
+
+    fn read_file(&self, rel_path: &str) -> Result<String, String> {
+        std::fs::read_to_string(self.resolve(rel_path)?)
+            .map_err(|e| format!("cannot read '{rel_path}': {e}"))
+    }
+
+    fn list_dir(&self, rel_dir: &str) -> Result<Vec<String>, String> {
+        let safe = check_rel_path(rel_dir)?;
+        if !self.root.join(&safe).is_dir() {
+            return Ok(Vec::new());
+        }
+        let entries = std::fs::read_dir(self.resolve(&safe)?)
+            .map_err(|e| format!("cannot list '{safe}': {e}"))?;
+        let mut names = Vec::new();
+        for entry in entries {
+            let entry = entry.map_err(|e| format!("cannot list '{safe}': {e}"))?;
+            names.push(format!("{safe}/{}", entry.file_name().to_string_lossy()));
+        }
+        names.sort();
+        Ok(names)
+    }
+}
+
 /// Read-only `ContractStore` fallback using `gh api` against GitHub `main`.
 #[derive(Debug, Clone)]
 pub(crate) struct GitHubMainContractStore {
@@ -410,39 +478,55 @@ fn dispatch(
             print!("{}", res.status_markdown);
             Ok(0)
         }
-        IndioAction::Validate => {
+        IndioAction::Validate { .. } => {
             let mut stores: Vec<&dyn ContractStore> = vec![brain];
             if let Some(rs) = repo_store {
                 stores.push(rs);
             }
-            let report = validate_store(&stores);
-            if as_json {
-                let code = emit_json(&report);
-                return Ok(if report.issues.is_empty() { code } else { 2 });
-            }
-            for issue in &report.issues {
-                eprintln!("FAIL {} [{}]: {}", issue.file, issue.path, issue.message);
-            }
-            if !report.issues.is_empty() {
-                eprintln!(
-                    "indio validate FAILED: {} issue(s) across {} file(s)",
-                    report.issues.len(),
-                    report.checked_files
-                );
-                return Ok(2);
-            }
-            println!(
-                "OK indio validate: {} file(s) ({} milestones, {} specs, {} tasks, {} glossaries) passed.",
-                report.checked_files,
-                report.milestones,
-                report.specs,
-                report.tasks,
-                report.glossaries
-            );
-            Ok(0)
+            report_validation(&stores, as_json)
         }
         IndioAction::Knowledge { .. } => Err("knowledge packs do not use the brain".into()),
     }
+}
+
+fn report_validation(stores: &[&dyn ContractStore], as_json: bool) -> Result<u8, String> {
+    let report = validate_store(stores);
+    if as_json {
+        let code = emit_json(&report);
+        return Ok(if report.issues.is_empty() { code } else { 2 });
+    }
+    for issue in &report.issues {
+        eprintln!("FAIL {} [{}]: {}", issue.file, issue.path, issue.message);
+    }
+    if !report.issues.is_empty() {
+        eprintln!(
+            "indio validate FAILED: {} issue(s) across {} file(s)",
+            report.issues.len(),
+            report.checked_files
+        );
+        return Ok(2);
+    }
+    println!(
+        "OK indio validate: {} file(s) ({} milestones, {} specs, {} tasks, {} glossaries) passed.",
+        report.checked_files, report.milestones, report.specs, report.tasks, report.glossaries
+    );
+    Ok(0)
+}
+
+fn run_worktree_validate(dirs: &[PathBuf], as_json: bool) -> u8 {
+    let result = dirs
+        .iter()
+        .map(|dir| WorktreeContractStore::open(dir))
+        .collect::<Result<Vec<_>, _>>()
+        .and_then(|stores| {
+            let refs: Vec<&dyn ContractStore> =
+                stores.iter().map(|s| s as &dyn ContractStore).collect();
+            report_validation(&refs, as_json)
+        });
+    result.unwrap_or_else(|err| {
+        eprintln!("FAIL [HG-INDIO] {err}");
+        2
+    })
 }
 
 /// Read a pack and verify its sources against `main` of the repo it was built from.
@@ -499,6 +583,11 @@ pub(crate) fn run_indio(args: IndioArgs, mode: OutputMode) -> u8 {
     let as_json = args.json || mode == OutputMode::Json;
     if let IndioAction::Knowledge { pack, slice_id } = &args.action {
         return run_knowledge(&repo_root, pack, slice_id.as_deref(), as_json);
+    }
+    if let IndioAction::Validate { worktree } = &args.action {
+        if !worktree.is_empty() {
+            return run_worktree_validate(worktree, as_json);
+        }
     }
     let (brain, brain_dir) = match resolve_brain_store(&args, &repo_root) {
         Ok(pair) => pair,
