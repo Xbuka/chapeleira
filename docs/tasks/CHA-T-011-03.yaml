@@ -1,0 +1,28 @@
+schema_version: task/1
+id: CHA-T-011-03
+spec: CHA-S-011
+milestone: CHA-M-V0.4
+repo: chapeleira
+title: Remove transcript cost collection
+objective: Delete the transcript reader that derived llm.call spans with token cost at the stop hook, and its core parser.
+executor_hint: claude
+acs:
+  - AC-1
+  - AC-2
+anchors:
+  - path: crates/hkit-cli/src/cli.rs
+    symbol: Commands
+    kind: enum
+touch:
+  - crates/hkit-cli/src/hook_stop.rs
+  - crates/hkit-cli/src/main.rs
+  - crates/hkit-core/src/lib.rs
+  - crates/hkit-core/src/otel.rs
+tests_frozen: []
+verify_commands:
+  - cargo fmt --all -- --check
+  - cargo clippy --workspace --all-targets -- -D warnings
+  - cargo test --workspace
+done_when: The command is gone and fmt, clippy, tests and the secret scan are clean; the line budget counts added lines, since the rest is deletion.
+max_diff_lines: 750
+updated: "2026-12-30"

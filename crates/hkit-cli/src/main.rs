@@ -2,7 +2,6 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod baseline;
 mod bronze_os;
-mod claude_llm;
 mod cli;
 mod codeintel;
 mod config;
