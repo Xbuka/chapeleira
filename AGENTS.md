@@ -5,7 +5,7 @@
 
 ## Commands
 - Rust format & lint: `cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings`
-- Rust tests: `cargo nextest run --workspace && cargo test --workspace --doc -q`
+- Rust tests: `sh scripts/nextest.sh && cargo test --workspace --doc -q` (in an agent sandbox the autoresearch suites are not run; CI runs them on macOS)
 - Adapters: `mise x bun@1.4.4 -- bun test adapters/`
 - Dogfood record: `HKIT_CACHE=off ./target/debug/hkit run-record --repo . --acceptance "true" --attempt 1 --provider none --model none`
 - Secret scan: `gitleaks detect --no-git --source . --config .gitleaks.toml --no-banner --redact`

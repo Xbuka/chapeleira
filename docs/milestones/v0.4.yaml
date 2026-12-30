@@ -11,6 +11,7 @@ depends_on:
   - CHA-M-V0.1
 in_scope:
   - Optional owner_interventions, cost.quota_units and cost.quota_kind in hkit run-record
+  - Verify that passes in an agent sandbox, with the Seatbelt suites enforced by macOS CI (fewer owner interventions)
 out_of_scope:
   - Automatic collection of owner events or provider quota
   - knowledge_pack/1 consumption
@@ -28,7 +29,8 @@ nfr_tradeoffs:
   mitigation: Leave a metric absent when it was not measured.
 specs:
   - CHA-S-009
+  - CHA-S-010
 status: active
 related:
   - docs/intent.md
-updated: "2026-12-29"
+updated: "2026-12-30"
