@@ -463,10 +463,7 @@ pub(crate) fn run_install_user(home_override: Option<&Path>) -> u8 {
             return 1;
         }
     }
-    if let Err(e) = crate::agent_shim::install_agent_shims(&home) {
-        eprintln!("FAIL [HG-INSTALL-USER] {e}");
-        return 1;
-    }
+    crate::agent_shim::remove_agent_shims(&home);
     match install_skills(&home) {
         Ok(paths) => println!(
             "installed {} hkit skills under {}",
@@ -509,6 +506,7 @@ pub(crate) fn run_uninstall_user(home_override: Option<&Path>) -> u8 {
     let Some(home) = resolve_home(home_override) else {
         return 1;
     };
+    crate::agent_shim::remove_agent_shims(&home);
     let removal = remove_json_key(&home.join(AGY_USER_REL), "hkit", true)
         .and_then(|()| remove_hkit_hooks(&home.join(CLAUDE_USER_REL), true))
         .and_then(|()| remove_hkit_hooks(&home.join(CODEX_USER_REL), true));

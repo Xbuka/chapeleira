@@ -1,5 +1,5 @@
 import { execFileSync, type ExecFileSyncOptions } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { randomBytes } from "node:crypto";
 import { findHarnessRoot, hasHarnessConfig } from "./harness_root.ts";
@@ -13,25 +13,6 @@ function claimLoad(directory: string): boolean {
   if (g[HKIT_LOAD_GUARD] === key) return false;
   g[HKIT_LOAD_GUARD] = key;
   return true;
-}
-/** Derive TRACEPARENT from ORCA_AGENT_SESSION_ID via `hkit run wrap`; best-effort. */
-function seedTraceEnv(): void {
-  const sid = (process.env.ORCA_AGENT_SESSION_ID || "").trim();
-  if (!sid || (process.env.TRACEPARENT || "").trim()) return;
-  let out: string;
-  try { out = execFileSync(HKIT_BIN, ["run", "wrap", "--", "true"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 30_000 }); } catch { return; }
-  const path = out.match(/(?:^|\s)output=(\S+)/)?.[1];
-  if (!path) return;
-  try {
-    const meta = JSON.parse(readFileSync(join(path, "meta.json"), "utf8")) as Record<string, string>;
-    if (!meta.traceparent || !meta.trace_id) return;
-    process.env.TRACEPARENT = meta.traceparent;
-    process.env.TRACESTATE = meta.tracestate || "";
-    process.env.HKIT_OTEL_JSONL = join(path, "trace.otlp.json");
-    process.env.ORCA_RUN_ID = meta.run_id || `wrap_${sid}`;
-    process.env.ORCA_AGENT = meta.agent || "opencode";
-    process.env.ORCA_WORKSPACE_ID = meta.worktree || ".";
-  } catch { /* Fail open: session runs unseeded. */ }
 }
 type HookResult = { block: boolean; reason?: string; context?: string; ruleId?: string };
 const STOP_UNSATISFIED = "HG-STOP-UNSATISFIED";
@@ -349,7 +330,6 @@ function createPluginRuntime(directory: string, ctxSession?: CapsuleSession) {
   const root = findHarnessRoot(directory);
   let tracer: OpencodeTracer | null = null;
   if (root) {
-    try { seedTraceEnv(); } catch { /* Best-effort seeding. */ }
     try { tracer = new OpencodeTracer(); } catch { tracer = null; }
   }
   const toolArgs = new Map<string, Record<string, unknown>>();

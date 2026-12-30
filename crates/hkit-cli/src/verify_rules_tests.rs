@@ -336,7 +336,7 @@ fn nested_verify_guard_uses_injected_probe() {
         Some(true)
     ));
     assert!(nested_verify_changed(&[format!("./{watched}")], Some(true)));
-    assert_eq!(SEATBELT_DEPENDENT_FILES.len(), 10);
+    assert_eq!(SEATBELT_DEPENDENT_FILES.len(), 9);
     for jail_path in [
         "data-ml/src/hkit_data/reporting.py",
         "data-ml/tests/test_wave7.py",
@@ -406,7 +406,7 @@ fn h50_diff_base_resolves_worktree_base_then_main_then_origin_main() {
             msg,
         ])
     };
-    let watched = "adapters/agent_shim.ts";
+    let watched = "data-ml/src/hkit_data/bronze_jail.py";
     let watched_abs = dir.join(watched);
     if let Some(parent) = watched_abs.parent() {
         let _ = fs::create_dir_all(parent);
@@ -457,7 +457,7 @@ fn h50_diff_base_resolves_worktree_base_then_main_then_origin_main() {
     );
     assert!(
         !changed.iter().any(|p| p == watched),
-        "adapters/agent_shim.ts should still be excluded: {changed:?}"
+        "data-ml/src/hkit_data/bronze_jail.py should still be excluded: {changed:?}"
     );
     // Unset base -> falls back to main, so watched file IS included
     git(&["config", "--unset", "branch.w.base"]);
@@ -509,7 +509,7 @@ fn h50_nested_verify_gate_respects_worktree_base() {
             msg,
         ])
     };
-    let watched = "adapters/agent_shim.ts";
+    let watched = "data-ml/src/hkit_data/bronze_jail.py";
     let watched_abs = dir.join(watched);
     if let Some(parent) = watched_abs.parent() {
         let _ = fs::create_dir_all(parent);
@@ -583,7 +583,7 @@ fn h50_regress_invalid_base_refs_fall_back_to_main() {
             msg,
         ])
     };
-    let watched = "adapters/agent_shim.ts";
+    let watched = "data-ml/src/hkit_data/bronze_jail.py";
     let watched_abs = dir.join(watched);
     if let Some(parent) = watched_abs.parent() {
         let _ = fs::create_dir_all(parent);
@@ -639,7 +639,7 @@ fn h50_regress_invalid_base_refs_fall_back_to_main() {
     );
     git(&["config", "branch.w.base", &format!("refs/heads/{b}")]);
     // This branch passes validation (refs/heads/ prefix) and resolves to main tip.
-    // Since p's commit is after main, the merge base is main tip, so the set INCLUDES adapters/agent_shim.ts.
+    // Since p's commit is after main, the merge base is main tip, so the set INCLUDES data-ml/src/hkit_data/bronze_jail.py.
     let changed = changed_paths_with_branch_commits(&dir);
     assert!(
         changed.iter().any(|p| p == watched),

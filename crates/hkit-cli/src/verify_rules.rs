@@ -22,12 +22,11 @@ pub(crate) struct RuleRun {
 /// Files whose tests/profiles depend on an unsandboxed Seatbelt environment (SPEC-H42 T02d).
 /// `reporting.py` is the only caller of `enter_jail` and `test_wave7.py` runs the jailed CLI;
 /// `medallion.py` is not listed because its pipeline still runs in-process when nested.
-pub(crate) const SEATBELT_DEPENDENT_FILES: [&str; 10] = [
+pub(crate) const SEATBELT_DEPENDENT_FILES: [&str; 9] = [
     "data-ml/src/hkit_data/bronze_jail.py",
     "data-ml/tests/test_bronze_jail.py",
     "crates/hkit-cli/src/bronze_os.rs",
     "crates/hkit-cli/src/bronze_os_tests.rs",
-    "adapters/agent_shim.ts",
     "crates/hkit-cli/src/agent_shim_tests.rs",
     "crates/hkit-cli/tests/bronze_os_layer.rs",
     "crates/hkit-cli/tests/fixtures/bronze_os_replay.tsv",
