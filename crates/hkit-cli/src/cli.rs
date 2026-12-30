@@ -17,7 +17,7 @@ static VERSION: LazyLock<String> =
 
 #[derive(Parser)]
 #[command(
-    name = "hkit",
+    name = "pixies",
     version = VERSION.as_str(),
     about = "Thin imperative shell for agent-harness"
 )]

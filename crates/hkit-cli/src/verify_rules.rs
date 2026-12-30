@@ -34,7 +34,7 @@ pub(crate) const SEATBELT_DEPENDENT_FILES: [&str; 10] = [
     "data-ml/src/hkit_data/reporting.py",
     "data-ml/tests/test_wave7.py",
 ];
-pub(crate) const NESTED_VERIFY_MESSAGE: &str = "Seatbelt-dependent files changed inside a sandboxed agent; run hkit verify from the owner's unwrapped shell";
+pub(crate) const NESTED_VERIFY_MESSAGE: &str = "Seatbelt-dependent files changed inside a sandboxed agent; run pixies verify from the owner's unwrapped shell";
 
 /// True when a nested sandbox is applying and one of the Seatbelt-dependent files changed.
 /// `nested` is injectable so tests never need a real nested sandbox.

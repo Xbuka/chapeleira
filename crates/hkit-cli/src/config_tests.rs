@@ -156,7 +156,7 @@ fn test_harness_yaml_attach_preserve_doctor_and_protected_paths_hook() {
     );
     assert!(claude["hooks"]["Stop"][1]["hooks"][0]["command"]
         .as_str()
-        .is_some_and(|c| c.starts_with("hkit hook stop")));
+        .is_some_and(|c| c.starts_with("pixies hook stop")));
     let agents: Value = serde_json::from_str(
         &fs::read_to_string(dir.join(".agents/hooks.json")).unwrap_or_default(),
     )
@@ -736,9 +736,9 @@ fn test_run_init_detects_layer_surfaces_but_wires_only_on_explicit_layers() {
     let raw = fs::read_to_string(dir.join("harness.yaml")).unwrap_or_default();
     let cfg = parse_harness_config(&raw);
     assert!(cfg.is_ok(), "generated harness.yaml must validate: {cfg:?}");
-    assert!(raw.contains("hkit verify --layer ui --repo ."), "{raw}");
+    assert!(raw.contains("pixies verify --layer ui --repo ."), "{raw}");
     assert!(
-        raw.contains("hkit verify --layer cli --cli-spec spec.md --repo ."),
+        raw.contains("pixies verify --layer cli --cli-spec spec.md --repo ."),
         "{raw}"
     );
     assert!(!raw.contains(".venv"), "rules must use hkit on PATH: {raw}");

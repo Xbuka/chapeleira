@@ -7,7 +7,7 @@
 //! outside this checkout with no repo-relative path assumptions. It fails
 //! closed when the binary is missing.
 //!
-//! Uses `env!("CARGO_BIN_EXE_hkit")` (set by cargo for the crate's bin target)
+//! Uses `env!("CARGO_BIN_EXE_pixies")` (set by cargo for the crate's bin target)
 //! and real temp dirs/processes; no network. Workspace lints deny
 //! `unwrap_used`/`expect_used`/`panic`, so failures go through `fail()`.
 
@@ -27,7 +27,7 @@ fn fail(context: &str) -> ! {
 
 /// Path of the freshly built `hkit` binary (compile-time, set by cargo).
 fn hkit_bin_path() -> PathBuf {
-    PathBuf::from(env!("CARGO_BIN_EXE_hkit"))
+    PathBuf::from(env!("CARGO_BIN_EXE_pixies"))
 }
 
 /// Copy the built `hkit` binary into a temp dir, installed-style, and return

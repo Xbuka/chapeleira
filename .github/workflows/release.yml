@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   release:
-    name: Auto Tag, Build hkit & Publish Release
+    name: Auto Tag, Build pixies & Publish Release
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -87,9 +87,10 @@ jobs:
               continue
             fi
             rm -rf dist && mkdir -p dist
-            cp target/release/hkit dist/hkit
-            tar -czf "dist/chapeleira-${TAG}-linux-x86_64.tar.gz" -C dist hkit
-            rm dist/hkit
+            cp target/release/pixies dist/pixies
+            ln -s pixies dist/hkit
+            tar -czf "dist/chapeleira-${TAG}-linux-x86_64.tar.gz" -C dist pixies hkit
+            rm dist/pixies dist/hkit
             tar -czf "dist/chapeleira-${TAG}-contracts.tar.gz" docs schemas mise.toml
             (cd dist && sha256sum * > SHA256SUMS)
             if ! git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then

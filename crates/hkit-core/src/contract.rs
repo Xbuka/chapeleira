@@ -200,7 +200,7 @@ fn finding(rule_id: &str, path: &str, message: impl Into<String>) -> ContractFin
         _ => None,
     };
     let suggested_command = if rule_id == AC_UNCOVERED {
-        Some("hkit verify --layer contract".to_string())
+        Some("pixies verify --layer contract".to_string())
     } else {
         None
     };

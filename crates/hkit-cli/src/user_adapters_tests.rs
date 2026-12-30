@@ -131,7 +131,7 @@ fn test_claude_merge_appends_preserves_foreign_and_is_idempotent_with_one_backup
     );
     assert_eq!(
         pre[1]["hooks"][0]["command"],
-        "hkit hook pre --host claude --require-harness-yaml"
+        "pixies hook pre --host claude --require-harness-yaml"
     );
     assert_eq!(
         read_signature(&settings),
@@ -219,7 +219,7 @@ fn test_codex_install_appends_after_orca_and_never_touches_trust_state() {
     );
     assert_eq!(
         pre[1]["hooks"][0]["command"],
-        "hkit hook pre --host codex --require-harness-yaml"
+        "pixies hook pre --host codex --require-harness-yaml"
     );
     assert_eq!(
         value["hooks"]["Stop"][0]["hooks"][0]["command"],
@@ -227,7 +227,7 @@ fn test_codex_install_appends_after_orca_and_never_touches_trust_state() {
     );
     assert_eq!(
         value["hooks"]["PostCompact"][0]["hooks"][0]["command"],
-        "hkit hook post --host codex --require-harness-yaml"
+        "pixies hook post --host codex --require-harness-yaml"
     );
     assert_eq!(
         fs::read_to_string(codex.join("config.toml")).unwrap_or_default(),

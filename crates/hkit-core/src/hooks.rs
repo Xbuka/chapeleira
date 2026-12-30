@@ -267,7 +267,7 @@ pub fn evaluate_stop_gate(
         return HookDecision::deny(
             "HG-STOP-NO-RECEIPT",
             "no passing verification recorded for the current changes".to_string(),
-            "Run `hkit verify --diff`.".to_string(),
+            "Run `pixies verify --diff`.".to_string(),
         );
     };
     // Tamper check first — always takes precedence.

@@ -282,7 +282,7 @@ fn run_command(cli: Cli, mode: hkit_core::OutputMode) -> u8 {
         Commands::Viny(args) => viny::run_viny(args, mode),
         Commands::External(args) => {
             let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
-            let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("hkit"));
+            let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("pixies"));
             match dispatch(&exe, &cwd, &args, mode) {
                 Ok(command) => run_plugin(command),
                 Err(code) => code,

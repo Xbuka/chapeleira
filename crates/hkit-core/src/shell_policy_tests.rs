@@ -156,6 +156,8 @@ fn recovery_allowed_cargo_allowlist() {
 fn recovery_allowed_hkit_allowlist_and_bare_head() {
     // SPEC-H08:AC-1
     for cmd in [
+        "pixies doctor",
+        "pixies doctor --repo .",
         "hkit doctor",
         "hkit doctor --repo .",
         "hkit doctor --repo /tmp/x",

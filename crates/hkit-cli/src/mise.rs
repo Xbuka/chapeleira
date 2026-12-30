@@ -54,7 +54,7 @@ mod tests {
         assert_eq!(run_mise_sync(&dir), 0);
         let once = fs::read_to_string(&path).unwrap_or_default();
         assert!(once.contains("[tasks.\"hkit:doctor\"]"));
-        assert!(once.contains("hkit verify --diff --ratchet --layer all --repo ."));
+        assert!(once.contains("pixies verify --diff --ratchet --layer all --repo ."));
         assert_eq!(run_mise_sync(&dir), 0);
         let twice = fs::read_to_string(&path).unwrap_or_default();
         assert_eq!(once, twice);

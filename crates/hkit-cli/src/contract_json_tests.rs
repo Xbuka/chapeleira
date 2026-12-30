@@ -131,7 +131,7 @@ fn contract_findings_json_has_exact_fields_and_values() {
     );
     assert_eq!(
         uncovered["suggested_command"],
-        serde_json::json!("hkit verify --layer contract")
+        serde_json::json!("pixies verify --layer contract")
     );
     assert_eq!(uncovered["skipped"], serde_json::json!(false));
     assert!(
@@ -173,7 +173,7 @@ fn human_contract_output_is_unchanged_without_json() {
         "{log}"
     );
     assert!(
-        log.contains(" | hint: ") && log.contains(" | run: hkit verify --layer contract\n"),
+        log.contains(" | hint: ") && log.contains(" | run: pixies verify --layer contract\n"),
         "{log}"
     );
     let _ = fs::remove_dir_all(&dir);

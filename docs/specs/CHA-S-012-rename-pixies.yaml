@@ -1,0 +1,42 @@
+schema_version: spec/1
+id: CHA-S-012
+repo: chapeleira
+app: hkit
+milestone: CHA-M-V0.4
+title: Name the program pixies, with hkit as a temporary alias
+why: ADR-015 renames hkit to pixies; callers and installed hooks must keep working.
+delivery: implemented-unverified
+risk_class: medium
+owner_only: false
+depends_on:
+  - CHA-S-011
+in_scope:
+  - The binary, help text, messages, bundled hook templates and skills say pixies
+  - Hooks written with the old name are still recognized and are replaced on reinstall
+  - The release archive and the install task provide hkit as a link to pixies
+out_of_scope:
+  - Renaming crates, HKIT_ variables, .storage/hkit, installed adapter file names and hkit-* plugins
+  - Changing callers in other repos; the alias serves them
+anchors:
+  - path: crates/hkit-cli/src/cli.rs
+    symbol: Cli
+    kind: struct
+verify_layers:
+  - unit
+  - ci
+acs:
+  - id: AC-1
+    layer: unit
+    statement: Install writes pixies hooks and replaces hooks that call hkit without duplicating them
+    oracle: cargo test output
+    recipe: cargo test --workspace
+    threshold: "0 failures"
+  - id: AC-2
+    layer: unit
+    statement: The recovery and verify allowlists accept both names and nothing wider
+    oracle: cargo test output
+    recipe: cargo test --workspace
+    threshold: "0 failures"
+tasks:
+  - CHA-T-012-01
+updated: "2026-12-30"

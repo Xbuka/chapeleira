@@ -20,7 +20,7 @@ Match `roles.json`: implementer→bulk_coder, reviewer→arch_reviewer, orchestr
 
 ## 4. Assess blast radius before dispatch
 ```
-hkit intel --impact --repo .
+pixies intel --impact --repo .
 ```
 
 ## 5. Dispatch with a worker brief
@@ -32,7 +32,7 @@ hkit intel --impact --repo .
 
 ## 6. Gate the merge
 ```
-hkit verify --diff --ratchet --layer all
+pixies verify --diff --ratchet --layer all
 ```
 Only merge slices whose `status == DONE` and whose evidence refs pass. Then hand off to `hkit-release`.
 
@@ -41,7 +41,7 @@ Only merge slices whose `status == DONE` and whose evidence refs pass. Then hand
 - Child worktrees must pass `--base-branch <coordinator branch>` (F8).
 - Every brief has a DISCRIMINATING real check: the old build allows, the new build denies, or vice versa (F8).
 - The goal/worker verifier encodes every AC (one grep/assert per AC) plus at least one real boundary call per external system (provider, Keychain, CLI) (F1).
-- Workers run the same full gate the merge runs (`hkit verify --diff --ratchet --layer all`), never a subset (F5).
+- Workers run the same full gate the merge runs (`pixies verify --diff --ratchet --layer all`), never a subset (F5).
 - The dogfood goal loop runs from a stable runtime (merged tree), with `--workdir` pointing at the change (F3).
 - Judges get the diff via stdin and run without hkit hooks; JEV first, codex for critical paths (F6, F9).
 - Provider fallback order and quota awareness before dispatch (F4).

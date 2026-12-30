@@ -47,7 +47,7 @@ fn temp_repo(tag: &str) -> Result<PathBuf, String> {
 }
 
 fn hook(repo: &Path, phase: &str, payload: &Value) -> Result<(String, i32), String> {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_hkit"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_pixies"))
         .arg("hook")
         .arg(phase)
         .arg("--host")

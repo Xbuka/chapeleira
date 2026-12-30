@@ -26,8 +26,8 @@ Read `templates/validator_rubric.md` in full before looking at the diff.
 
 ## 5. Independently verify
 ```
-hkit verify --diff --ratchet --layer all
-hkit intel --impact --repo .
+pixies verify --diff --ratchet --layer all
+pixies intel --impact --repo .
 ```
 
 ## 6. Emit the verdict

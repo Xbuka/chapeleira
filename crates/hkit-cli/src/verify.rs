@@ -641,7 +641,7 @@ pub(crate) fn run_verify_with_mode(options: VerifyOptions, repo: &Path, mode: Ou
     let timestamp_utc = format_utc_iso(epoch_secs);
     let receipt_id = format!("rcpt-{epoch_secs}-{}", &git_sha[..git_sha.len().min(7)]);
     let command = format!(
-        "hkit verify{} --layer {} ({})",
+        "pixies verify{} --layer {} ({})",
         if diff_only { " --diff" } else { "" },
         layer.as_str(),
         cmds_ran.join("; ")

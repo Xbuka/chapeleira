@@ -10,22 +10,22 @@ pub const HKIT_MISE_TASKS: [(&str, &str, &str); 4] = [
     (
         "[tasks.\"hkit:doctor\"]",
         "hkit environment sanity check",
-        "hkit doctor --repo .",
+        "pixies doctor --repo .",
     ),
     (
         "[tasks.\"hkit:verify\"]",
         "hkit fail-closed verification (diff + ratchet, all layers)",
-        "hkit verify --diff --ratchet --layer all --repo .",
+        "pixies verify --diff --ratchet --layer all --repo .",
     ),
     (
         "[tasks.\"hkit:intel\"]",
         "hkit changed-file intelligence (diff + JIT)",
-        "hkit intel --diff --jit --repo .",
+        "pixies intel --diff --jit --repo .",
     ),
     (
         "[tasks.\"hkit:stop\"]",
         "hkit stop hook (continuation / telemetry check)",
-        "hkit hook stop --repo .",
+        "pixies hook stop --repo .",
     ),
 ];
 

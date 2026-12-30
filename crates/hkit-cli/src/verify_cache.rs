@@ -27,7 +27,10 @@ pub(crate) fn cached_pass(
     {
         return None;
     }
-    let made_with_diff = r.command.starts_with("hkit verify --diff");
+    // Receipts written before the rename say `hkit`.
+    let made_with_diff = ["pixies verify --diff", "hkit verify --diff"]
+        .iter()
+        .any(|p| r.command.starts_with(p));
     if !diff && made_with_diff {
         return None;
     }

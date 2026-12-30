@@ -429,7 +429,7 @@ fn recommended_command(paths: &[String]) -> &'static str {
     }
     let families = rust as u8 + python as u8 + ts as u8;
     if paths.is_empty() || families != 1 {
-        "hkit verify --diff --ratchet --layer all"
+        "pixies verify --diff --ratchet --layer all"
     } else if rust {
         "cargo test"
     } else if python {

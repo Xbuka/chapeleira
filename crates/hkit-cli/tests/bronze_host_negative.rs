@@ -35,7 +35,7 @@ fn hook(
     extra: &[&str],
     payload: Option<&Value>,
 ) -> Result<(String, i32), String> {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_hkit"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_pixies"))
         .args([
             "hook",
             "pre",

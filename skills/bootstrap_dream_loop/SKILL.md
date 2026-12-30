@@ -14,7 +14,7 @@ Template: .hkit/bots/<slug>/{bot.yaml,dreamer.md,lucid.md,architect.md,answer-ke
 
 ## 2. Command Interface
 ```
-hkit dream bootstrap --name <slug> --level 2 --fs-globs "src/**" [--repo .]
+pixies dream bootstrap --name <slug> --level 2 --fs-globs "src/**" [--repo .]
 ```
 
 ### Options
@@ -206,5 +206,5 @@ Living document. Every time the agent fails, add a row here.
 1. Copy real Q&A from Slack/Notion/GitHub Issues
 2. Edit expected output to be EXACTLY how you would answer
 3. Pain score: 0.0 = perfect, 1.0 = completely wrong
-4. Run `hkit dream eval --eval answer-key.md --bot {{slug}} --repo .` to test
+4. Run `pixies dream eval --eval answer-key.md --bot {{slug}} --repo .` to test
 ```

@@ -128,7 +128,7 @@ pub fn infer_failure_hint(code: &str, text: &str) -> Option<&'static str> {
     let lower = text.to_ascii_lowercase();
     let code_upper = code.to_ascii_uppercase();
     if code_upper.contains("HG-CONFIG-INVALID") {
-        return Some("fix harness.yaml syntax/schema and re-run `hkit doctor`");
+        return Some("fix harness.yaml syntax/schema and re-run `pixies doctor`");
     }
     if code_upper.contains("HG-PACK-INVALID") {
         return Some("fix invalid packs/*.json against pack schema");
@@ -153,7 +153,7 @@ pub fn infer_failure_hint(code: &str, text: &str) -> Option<&'static str> {
         return Some("run formatter (`cargo fmt` / `uv run ruff format .`) and re-verify");
     }
     if lower.contains("clippy") || lower.contains("ruff") || lower.contains("error[e") {
-        return Some("fix the reported compiler/lint diagnostics above and re-run `hkit verify`");
+        return Some("fix the reported compiler/lint diagnostics above and re-run `pixies verify`");
     }
     if lower.contains("tests_run=0") || lower.contains("0 tests executed") {
         return Some("ensure at least 1 test executes in target scope");
@@ -188,7 +188,7 @@ pub fn format_verify_output_with_mode(
             let names = failing_checks(raw_output);
             push_failing_names(&mut out, &names);
             let hint = infer_failure_hint("verify", raw_output)
-                .unwrap_or("fix failing checks above and re-run `hkit verify --diff`");
+                .unwrap_or("fix failing checks above and re-run `pixies verify --diff`");
             let mut footer = format!("Hint: {hint}");
             if let Some(path) = log_ref {
                 footer.push_str(&format!(" | Log: {path}"));

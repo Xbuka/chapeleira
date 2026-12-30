@@ -24,7 +24,7 @@ pub fn recovery_allowed(tool_name: &str, command: Option<&str>) -> bool {
     match head.as_str() {
         "git" => recovery_git_allowed(&tokens[1..]),
         "cargo" => recovery_cargo_allowed(&tokens[1..]),
-        "hkit" => match &tokens[1..] {
+        "pixies" | "hkit" => match &tokens[1..] {
             [sub] => sub == "doctor",
             [sub, flag, path] => sub == "doctor" && flag == "--repo" && !path.is_empty(),
             _ => false,
@@ -245,7 +245,8 @@ fn add_segment_allowed(tokens: &[String]) -> bool {
 }
 
 fn verify_segment_allowed(tokens: &[String]) -> bool {
-    if tokens.len() < 2 || tokens[0] != "hkit" || tokens[1] != "verify" {
+    if tokens.len() < 2 || !matches!(tokens[0].as_str(), "pixies" | "hkit") || tokens[1] != "verify"
+    {
         return false;
     }
     let flags = &tokens[2..];

@@ -17,12 +17,12 @@ description: Use when finalizing an approved EpicReport and passing the stop gat
 ```
 cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test -q
 cd data-ml && uv run ruff format --check . && uv run ruff check . && uv run pytest -q
-hkit verify --diff --ratchet --layer all
-hkit hook stop
+pixies verify --diff --ratchet --layer all
+pixies hook stop
 ```
 
 ## 4. Stop-gate approval
-- `hkit hook stop` must allow; any deny (tampered receipt, stale tree, denial breaker) blocks release.
+- `pixies hook stop` must allow; any deny (tampered receipt, stale tree, denial breaker) blocks release.
 - Confirm zero secrets/PII and zero `.storage/` artifacts staged: `git status --short`.
 
 ## 5. Clean commit

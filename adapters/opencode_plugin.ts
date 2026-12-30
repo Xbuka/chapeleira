@@ -3,7 +3,7 @@ import { appendFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { randomBytes } from "node:crypto";
 import { findHarnessRoot, hasHarnessConfig } from "./harness_root.ts";
-const HKIT_BIN = (process.env.HKIT_BIN || "hkit").trim();
+const HKIT_BIN = (process.env.HKIT_BIN || "pixies").trim();
 const HKIT_LOAD_GUARD = "__hkitOpenCodeLoaded";
 const HKIT_PLUGIN_VERSION = "s3";
 /** Claim initialization for a resolved directory; a duplicate copy (stale repo-local vs user-level) is suppressed. */
