@@ -16,12 +16,7 @@ Reproduce the `templates/worker_brief.md` Design Gate in ≤10 lines:
 - List forbidden crates, docs, harness.yaml, and read-only repos explicitly.
 
 ## 3. Pick a pool per slice
-```
-hkit route --pool bulk_coder --repo .
-hkit route --pool arch_reviewer --repo .
-hkit route --pool frontier_reasoner --repo .
-```
-Match `roles.json`: implementer→bulk_coder, reviewer→arch_reviewer, orchestrator→frontier_reasoner.
+Match `roles.json`: implementer→bulk_coder, reviewer→arch_reviewer, orchestrator→frontier_reasoner. Choose the model in your agent host; `hkit` does not route models.
 
 ## 4. Assess blast radius before dispatch
 ```

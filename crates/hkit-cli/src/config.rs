@@ -1,13 +1,13 @@
 //! Thin imperative CLI shell for `harness.yaml`, `attach`/`detach`, and `doctor`.
 #![forbid(unsafe_code)]
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+use crate::canonical_repo;
 use crate::user_adapters::{
     adapter_warnings, doctor_adapters, merge_hkit_hooks, merge_json_keys, remove_hkit_hooks,
     remove_json_key, resolve_home, user_level_installed, ANTIGRAVITY_HOOKS_TEMPLATE,
     CLAUDE_SETTINGS_TEMPLATE, OPENCODE_PLUGIN_TEMPLATE, PI_EXTENSION_TEMPLATE,
 };
-use crate::{canonical_repo, run_cmd_in};
-use hkit_core::{parse_harness_config, parse_orca_account_list_json, Decision, HarnessConfig};
+use hkit_core::{parse_harness_config, Decision, HarnessConfig};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -285,15 +285,6 @@ pub(crate) fn doctor_payload(repo: &Path, home_override: Option<&Path>) -> serde
     let home = resolve_home(home_override);
     let adapters = doctor_adapters(&repo_abs, home.as_deref());
     let dream_plugin = crate::probe_dream_plugin(&repo_abs);
-    let (orca_ok, orca_out) = run_cmd_in(&repo_abs, "orca", &["account", "list", "--json"]);
-    let quota_probe = if orca_ok {
-        match parse_orca_account_list_json(&orca_out, crate::now_epoch_secs(), "orca") {
-            Ok(snap) => serde_json::json!({"available": true, "providers": snap.providers.len()}),
-            Err(e) => serde_json::json!({"available": false, "error": e}),
-        }
-    } else {
-        serde_json::json!({"available": false, "error": "orca CLI unavailable"})
-    };
     let overall_ok = loaded_cfg.is_ok() && packs_ok;
     serde_json::json!({
         "status": if overall_ok { "ok" } else { "fail" },
@@ -309,7 +300,6 @@ pub(crate) fn doctor_payload(repo: &Path, home_override: Option<&Path>) -> serde
         "adapters": adapters,
         "bronze_os": crate::bronze_os::doctor_object(&repo_abs, home.as_deref()),
         "dream_plugin": dream_plugin,
-        "orca_quotas": quota_probe,
         "install": doctor_install(&repo_abs),
         "decision": if overall_ok { Decision::Allow } else { Decision::Deny },
     })

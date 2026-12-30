@@ -63,15 +63,6 @@ fn cli_parses_mise_sync_with_repo() {
 }
 
 #[test]
-fn dual_key_laya_weights_json_deserializes_without_duplicate_field_error() {
-    let dual_key = r#"{"mode":"escalate_only","sample_size":1920,"error_weight":760,"error_weight_bps":760,"thrash_weight":513,"thrash_weight_bps":513,"deny_weight":506,"deny_weight_bps":506,"rework_weight":500,"rework_weight_bps":500,"escalate_threshold_bps":760}"#;
-    let parsed: hkit_core::LayaWeights = serde_json::from_str(dual_key).unwrap_or_default();
-    assert_eq!(parsed.sample_size, 1920);
-    assert_eq!(parsed.error_weight_bps, 760);
-    assert_eq!(parsed.escalate_threshold_bps, 760);
-}
-
-#[test]
 fn test_typescript_pack_detection_slop_markers_and_invalid_pack_fail_closed() {
     let dir = temp_dir("ts-pack");
     let _ = fs::write(dir.join("tsconfig.json"), "{}");

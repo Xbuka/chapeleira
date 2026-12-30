@@ -4,7 +4,6 @@
 use clap::{Args, CommandFactory, Parser, Subcommand, ValueEnum};
 
 use crate::run_record::{parse_quota_units, QuotaKind};
-use hkit_core::ModelPool;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
@@ -120,32 +119,6 @@ pub(crate) enum Commands {
         max_chars: usize,
         #[arg(long)]
         setup: bool,
-    },
-    Route {
-        #[arg(long, value_enum)]
-        pool: PoolArg,
-        #[arg(long = "failed-slug")]
-        failed_slugs: Vec<String>,
-        #[arg(long, alias = "discovered_json")]
-        discovered_json: Option<String>,
-        #[arg(long, alias = "quota_json")]
-        quota_json: Option<String>,
-        #[arg(long = "exclude-family")]
-        exclude_families: Vec<String>,
-        #[arg(long)]
-        quota_threshold: Option<u8>,
-        #[arg(long, default_value = ".")]
-        repo: PathBuf,
-        #[arg(long)]
-        laya_escalate: bool,
-        #[arg(long, alias = "free_only")]
-        free_only: bool,
-        #[arg(long, alias = "cloud_free")]
-        cloud_free: bool,
-        #[arg(long = "cloud-free-only", alias = "cloud_free_only")]
-        cloud_free_only: bool,
-        #[arg(long)]
-        runtime: Option<String>,
     },
     Attach {
         repo_path: PathBuf,
@@ -494,33 +467,6 @@ pub(crate) enum VinyAction {
         #[arg(long, default_value_t = 2)]
         depth: usize,
     },
-}
-
-#[derive(Clone, Copy, ValueEnum)]
-#[value(rename_all = "snake_case")]
-pub(crate) enum PoolArg {
-    #[value(alias = "frontier-reasoner")]
-    FrontierReasoner,
-    #[value(alias = "arch-reviewer")]
-    ArchReviewer,
-    #[value(alias = "bulk-coder")]
-    BulkCoder,
-    #[value(alias = "fast-scout")]
-    FastScout,
-    #[value(alias = "vision-judge")]
-    VisionJudge,
-}
-
-impl From<PoolArg> for ModelPool {
-    fn from(value: PoolArg) -> Self {
-        match value {
-            PoolArg::FrontierReasoner => Self::FrontierReasoner,
-            PoolArg::ArchReviewer => Self::ArchReviewer,
-            PoolArg::BulkCoder => Self::BulkCoder,
-            PoolArg::FastScout => Self::FastScout,
-            PoolArg::VisionJudge => Self::VisionJudge,
-        }
-    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]

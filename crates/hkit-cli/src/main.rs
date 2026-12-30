@@ -42,7 +42,6 @@ mod ast;
 #[cfg(test)]
 mod ast_tests;
 mod risk;
-mod route;
 mod run_record;
 mod run_wrap;
 mod setup;
@@ -176,33 +175,6 @@ fn run_command(cli: Cli, mode: hkit_core::OutputMode) -> u8 {
                 )
             }
         }
-        Commands::Route {
-            pool,
-            failed_slugs,
-            discovered_json,
-            quota_json,
-            exclude_families,
-            quota_threshold,
-            repo,
-            laya_escalate,
-            free_only,
-            cloud_free,
-            cloud_free_only,
-            runtime,
-        } => route::run_route(route::RouteCliArgs {
-            pool: pool.into(),
-            failed_slugs: &failed_slugs,
-            discovered_json: discovered_json.as_deref(),
-            quota_json: quota_json.as_deref(),
-            exclude_families: &exclude_families,
-            quota_threshold,
-            repo: &repo,
-            laya_escalate,
-            free_only,
-            runtime_filter: runtime.as_deref(),
-            cloud_free,
-            cloud_free_only,
-        }),
         Commands::Attach { repo_path } => config::run_attach(&repo_path),
         Commands::Detach { repo_path } => config::run_detach(&repo_path),
         Commands::BronzeProfile {
