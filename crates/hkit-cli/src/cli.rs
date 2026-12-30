@@ -280,11 +280,6 @@ pub(crate) enum Commands {
         #[arg(long, default_value = ".")]
         repo: PathBuf,
     },
-    /// Autoresearch supervisor: validate a contract or run candidates (AH-I011-S01).
-    Autoresearch {
-        #[command(subcommand)]
-        action: AutoresearchAction,
-    },
     /// Query and validate Plane 1 contracts strictly from `main` (Xbuka/lago).
     Indio(IndioArgs),
     /// Minimal AST slice intelligence: symbols, body, and callers/blast radius.
@@ -478,26 +473,6 @@ pub(crate) enum BaselineAction {
     Seed,
     /// Check the baseline against current metrics; fail if regression detected.
     Check,
-}
-
-#[derive(Subcommand)]
-pub(crate) enum AutoresearchAction {
-    /// Validate a contract and print its hash; exit 2 when invalid.
-    Check { program: PathBuf },
-    /// Try each candidate patch in a disposable copy; keep or revert; write the ledger.
-    Run {
-        program: PathBuf,
-        #[arg(long)]
-        repo: PathBuf,
-        /// Patch files to try; required for `kind: patches`, unused by a model proposer.
-        #[arg(long)]
-        candidates: Option<PathBuf>,
-        #[arg(long)]
-        out: PathBuf,
-        /// Exit 2 before any iteration unless gates and benches run under Seatbelt.
-        #[arg(long)]
-        require_isolation: bool,
-    },
 }
 
 #[derive(Args)]
