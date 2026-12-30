@@ -4,6 +4,7 @@
 - **Role:** Deterministic engineering floor (`capi`, `viny`, `caimana`, `indio`) — Rust core (`hkit-core` Sans-IO + `hkit-cli`) + thin Bun/TS host adapters.
 
 ## Commands
+- After cloning, run `mise install` before the first commit: it installs the secret-scan Git hook.
 - Rust format & lint: `cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings`
 - Rust tests: `sh scripts/nextest.sh && cargo test --workspace --doc -q`
 - Adapters: `mise x bun@1.4.4 -- bun test adapters/`
