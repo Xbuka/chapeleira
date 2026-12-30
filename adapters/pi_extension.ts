@@ -7,7 +7,7 @@ import { findHarnessRoot, hasHarnessConfig } from "./harness_root.ts";
 type HookResult = { block: boolean; reason?: string; context?: string };
 
 function runHkit(args: string[], payload: unknown): HookResult {
-  const hkitBin = (process.env.HKIT_BIN || "").trim() || "hkit";
+  const hkitBin = (process.env.HKIT_BIN || "").trim() || "pixies";
   const isPost = args[0] === "hook" && args[1] === "post";
   const options: Parameters<typeof execFileSync>[2] = {
     input: JSON.stringify(payload),

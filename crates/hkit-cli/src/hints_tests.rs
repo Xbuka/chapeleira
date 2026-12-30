@@ -307,8 +307,8 @@ fn claude_settings_template_contract() {
             .iter()
             .any(|(e, m, c, t)| e == event && m == matcher && c == cmd && *t == Some(timeout))
     };
-    let pre = "hkit hook pre --host claude --require-harness-yaml";
-    let post = "hkit hook post --host claude --require-harness-yaml";
+    let pre = "pixies hook pre --host claude --require-harness-yaml";
+    let post = "pixies hook post --host claude --require-harness-yaml";
     assert!(has("PreToolUse", tools, pre, 10));
     assert!(has("PreToolUse", "AskUserQuestion", pre, 5));
     assert!(has("PostToolUse", tools, post, 10));
@@ -318,12 +318,12 @@ fn claude_settings_template_contract() {
     assert!(has(
         "Stop",
         "",
-        "hkit hook stop --host claude --require-harness-yaml",
+        "pixies hook stop --host claude --require-harness-yaml",
         15
     ));
     assert!(groups
         .iter()
-        .all(|(_, _, c, _)| c.starts_with("hkit hook ") && c.contains("--require-harness-yaml")));
+        .all(|(_, _, c, _)| c.starts_with("pixies hook ") && c.contains("--require-harness-yaml")));
 }
 
 // SPEC-H16:AC-4
@@ -339,7 +339,7 @@ fn antigravity_hooks_template_contract() {
         ("Stop", "stop"),
         ("PreInvocation", "post"),
     ] {
-        let want = format!("hkit hook {verb} --host antigravity --require-harness-yaml");
+        let want = format!("pixies hook {verb} --host antigravity --require-harness-yaml");
         let entry = &hkit[event][0];
         let cmd = entry["command"]
             .as_str()
@@ -356,22 +356,22 @@ fn codex_hooks_template_is_frozen_and_schema_safe() {
         (
             "PreToolUse",
             "",
-            "hkit hook pre --host codex --require-harness-yaml",
+            "pixies hook pre --host codex --require-harness-yaml",
         ),
         (
             "PostToolUse",
             "",
-            "hkit hook post --host codex --require-harness-yaml",
+            "pixies hook post --host codex --require-harness-yaml",
         ),
         (
             "PostCompact",
             "",
-            "hkit hook post --host codex --require-harness-yaml",
+            "pixies hook post --host codex --require-harness-yaml",
         ),
         (
             "Stop",
             "",
-            "hkit hook stop --host codex --require-harness-yaml",
+            "pixies hook stop --host codex --require-harness-yaml",
         ),
     ];
     assert_eq!(groups.len(), want.len(), "Codex has no PostToolUseFailure");

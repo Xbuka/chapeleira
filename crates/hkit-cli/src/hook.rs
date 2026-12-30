@@ -506,7 +506,7 @@ fn evaluate_pre(mut input: PreToolInput, repo: &Path) -> (HookDecision, Option<H
                 HookDecision::deny(
                     "HG-CONFIG-INVALID",
                     err,
-                    "Run `hkit doctor --repo .`; if harness.yaml uses keys this hkit does not know, rebuild with `cargo build --release -p hkit-cli`.",
+                    "Run `pixies doctor --repo .`; if harness.yaml uses keys this hkit does not know, rebuild with `cargo build --release -p hkit-cli`.",
                 ),
                 None,
             );

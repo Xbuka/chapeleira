@@ -15,7 +15,7 @@ use std::path::Path;
 
 const MAX_CAPSULE_FILES: usize = 16;
 const CAPSULE_EXTS: &[&str] = &["html", "htm", "rs", "py", "ts", "tsx", "js", "jsx"];
-const FALLBACK_VERIFY: &str = "hkit verify --repo .";
+const FALLBACK_VERIFY: &str = "pixies verify --repo .";
 pub(crate) const CAPSULE_MAX_BYTES: usize = 6144;
 
 fn git_lines(repo: &Path, args: &[&str]) -> Vec<String> {

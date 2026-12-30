@@ -20,8 +20,8 @@ pub(crate) const CLAUDE_SETTINGS_TEMPLATE: &str =
     include_str!("../../../adapters/claude_settings.json");
 pub(crate) const CODEX_HOOKS_TEMPLATE: &str = include_str!("../../../adapters/codex_hooks.json");
 
-/// Command prefix that marks a hook entry as owned by hkit.
-const HKIT_HOOK_PREFIX: &str = "hkit hook ";
+/// Command prefixes that mark a hook entry as ours; `hkit` is the temporary alias of `pixies`.
+const HOOK_PREFIXES: [&str; 2] = ["pixies hook ", "hkit hook "];
 const OPENCODE_USER_REL: &str = ".config/opencode/plugins/hkit.ts";
 const PI_USER_REL: &str = ".pi/agent/extensions/hkit.ts";
 const AGY_USER_REL: &str = ".gemini/config/hooks.json";
@@ -181,6 +181,8 @@ pub(crate) fn doctor_adapters(repo: &Path, home: Option<&Path>) -> Value {
         "duplicates": duplicates,
         "drift": home.map(drift_hosts).unwrap_or_default(),
         "shims": shims,
+        // Installed hooks call `pixies`; without it they cannot run.
+        "program_missing": HOSTS.iter().any(|h| user(h)) && crate::find_in_path("pixies").is_none(),
     })
 }
 
@@ -197,21 +199,27 @@ pub(crate) fn adapter_warnings(adapters: &Value) -> Vec<String> {
     let mut out = Vec::new();
     for host in list("duplicates") {
         out.push(format!(
-            "{host}: hkit hooks active both repo-local and user-level (double-fires); run `hkit detach <repo>`"
+            "{host}: hkit hooks active both repo-local and user-level (double-fires); run `pixies detach <repo>`"
         ));
     }
     for host in list("drift") {
         out.push(format!(
-            "{host}: user-level adapter drifted from bundled template; run `hkit install-user`"
+            "{host}: user-level adapter drifted from bundled template; run `pixies install-user`"
         ));
     }
     for (name, status) in adapters["shims"].as_object().into_iter().flatten() {
         if matches!(status.as_str(), Some("overwritten" | "broken")) {
             out.push(format!(
-                "shim {name}: {} (brew/npm upgrade?); run `hkit install-user`",
+                "shim {name}: {} (brew/npm upgrade?); run `pixies install-user`",
                 status.as_str().unwrap_or("")
             ));
         }
+    }
+    if adapters["program_missing"] == true {
+        out.push(
+            "`pixies` is not on PATH; the installed hooks cannot run; run `mise run install`"
+                .to_string(),
+        );
     }
     if adapters["codex_hooks"] == "untrusted" {
         out.push("codex hooks untrusted: run `codex` once interactively and approve the new hkit hooks (hkit never edits config.toml trust)".to_string());
@@ -222,7 +230,7 @@ pub(crate) fn adapter_warnings(adapters: &Value) -> Vec<String> {
 fn is_hkit_hook(hook: &Value) -> bool {
     hook["command"]
         .as_str()
-        .is_some_and(|c| c.starts_with(HKIT_HOOK_PREFIX))
+        .is_some_and(|c| HOOK_PREFIXES.iter().any(|p| c.starts_with(p)))
 }
 
 /// Drop hkit hooks from one group; `None` means the group held only hkit hooks.
@@ -478,7 +486,10 @@ pub(crate) fn run_install_user(home_override: Option<&Path>) -> u8 {
             return 1;
         }
     }
-    println!("installed hkit user adapters under {}", home.display());
+    println!("installed pixies user adapters under {}", home.display());
+    if crate::find_in_path("pixies").is_none() {
+        eprintln!("WARN [install-user] `pixies` is not on PATH; the installed hooks will not run");
+    }
     0
 }
 
@@ -489,7 +500,14 @@ fn install_user_files(home: &Path) -> Result<(), String> {
         (".codex", CODEX_USER_REL, CODEX_HOOKS_TEMPLATE),
     ] {
         if home.join(dir).is_dir() {
-            merge_hkit_hooks(&home.join(rel), template, true)?;
+            let path = home.join(rel);
+            let before = read_signature(&path);
+            merge_hkit_hooks(&path, template, true)?;
+            if dir == ".codex" && !before.is_empty() && before != read_signature(&path) {
+                println!(
+                    ".codex: hooks changed; open `codex` once and approve them, or they stay off"
+                );
+            }
         } else {
             println!("{dir}: skipped (not installed)");
         }

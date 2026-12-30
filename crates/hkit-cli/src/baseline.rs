@@ -404,7 +404,7 @@ pub fn gate_verify_baseline_check(
                             "Run with --update-baseline to accept new baseline, or fix the regression"
                                 .to_string(),
                         ),
-                        Some("hkit verify --update-baseline".to_string()),
+                        Some("pixies verify --update-baseline".to_string()),
                         format!(
                             "Baseline regression: score {} > {} (worse)",
                             current_score, baseline_score

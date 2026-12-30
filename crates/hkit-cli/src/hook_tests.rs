@@ -344,7 +344,7 @@ fn test_config_error_recovery_allowlist() {
         assert_eq!(d.decision, Decision::Deny, "{cmd}");
         assert!(
             d.remediation.as_deref().is_some_and(|hint| {
-                hint.contains("hkit doctor --repo .")
+                hint.contains("pixies doctor --repo .")
                     && hint.contains("cargo build --release -p hkit-cli")
             }),
             "{cmd}: {:?}",

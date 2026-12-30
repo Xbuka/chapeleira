@@ -503,7 +503,7 @@ fn done_gate_remaps_and_commit_gate_is_unchanged() {
     assert_eq!(commit.rule_id, "HG-COMMIT-NO-RECEIPT");
     assert_eq!(
         commit.remediation.as_deref(),
-        Some("Run `hkit verify --diff`.")
+        Some("Run `pixies verify --diff`.")
     );
     let _ = fs::remove_dir_all(&dir);
 }

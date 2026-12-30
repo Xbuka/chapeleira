@@ -39,21 +39,30 @@ run = "bun scripts/guardrails.ts"
 description = "Every test suite in this repo"
 depends = ["test", "test-adapters"]
 
+[tasks.install]
+description = "Build pixies into ~/.local/bin, with hkit as a temporary alias"
+run = [
+  "HKIT_BUILD_SHA=$(git rev-parse --short=12 HEAD) cargo build --release -p hkit-cli",
+  "mkdir -p ~/.local/bin && rm -f ~/.local/bin/pixies && cp target/release/pixies ~/.local/bin/pixies",
+  "ln -sfn pixies ~/.local/bin/hkit",
+  "~/.local/bin/pixies install-user",
+]
+
 [tasks.doctor]
-description = "hkit environment sanity check"
-run = "hkit doctor --repo ."
+description = "pixies environment sanity check"
+run = "pixies doctor --repo ."
 
 [tasks."hkit:verify"]
 description = "hkit fail-closed verification (diff + ratchet, all layers)"
-run = "hkit verify --diff --ratchet --layer all --repo ."
+run = "pixies verify --diff --ratchet --layer all --repo ."
 
 [tasks."hkit:intel"]
 description = "hkit changed-file intelligence (diff + JIT)"
-run = "hkit intel --diff --jit --repo ."
+run = "pixies intel --diff --jit --repo ."
 
 [tasks."hkit:stop"]
 description = "hkit stop hook (continuation / telemetry check)"
-run = "hkit hook stop --repo ."
+run = "pixies hook stop --repo ."
 
 [tasks.secret-scan]
 description = "Run the shared secret check on the whole tree"

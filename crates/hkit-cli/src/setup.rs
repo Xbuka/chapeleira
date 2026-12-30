@@ -187,7 +187,7 @@ fn agents_snippet(profile: &str) -> String {
     format!(
         "## Project harness\n\
          - Config: `harness.yaml`; profile name from its `profile:` field (`{}` here).\n\
-         - Intent: `{}`, written by `hkit setup --apply`.\n\
+         - Intent: `{}`, written by `pixies setup --apply`.\n\
          - Fixed floor: bronze read-only, secret redaction, fail-closed verification.",
         profile, INTENT_DOC
     )
@@ -226,7 +226,7 @@ fn print_plan(plan: &SetupPlan, args: &SetupArgs) {
         .map(str::trim)
         .unwrap_or("unknown");
     let autonomy = args.autonomy.as_deref().unwrap_or("profile default");
-    println!("hkit setup plan for {}", args.repo.display());
+    println!("pixies setup plan for {}", args.repo.display());
     println!("  profile: {} (model tier: {tier})", plan.profile);
     println!("  intent: {}", args.intent.as_deref().unwrap_or("<none>"));
     println!("  autonomy: {autonomy}");

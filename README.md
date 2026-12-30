@@ -19,6 +19,12 @@ mise install   # installs the pinned tools and the secret-scan Git hook
 
 The secret check is shared by every repo of the org: [how it works](https://github.com/Xbuka/quilombo/blob/main/docs/secrets.md).
 
+## The program
+
+The binary is `pixies`. `mise run install` builds it into `~/.local/bin` and runs `pixies install-user`.
+
+`hkit` stays as a temporary alias for callers and hooks that still use the old name (ADR-015). Crate names, `HKIT_*` variables, `.storage/hkit` and `hkit-*` plugins keep their names for now.
+
 ## Apps (the Pixies)
 
 - **capi** — guardrails. The moral boundary.

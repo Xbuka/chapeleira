@@ -20,7 +20,10 @@ import { existsSync, readFileSync, statSync, realpathSync } from "node:fs"
 import { delimiter, dirname, join, resolve, sep } from "node:path"
 
 const REAL = process.env.HKIT_AGENT_REAL || "@REAL_PATH@"
-const HKIT = process.env.HKIT_BIN || `${process.env.HOME}/.local/bin/hkit`
+const HKIT =
+  process.env.HKIT_BIN ||
+  [`${process.env.HOME}/.local/bin/pixies`, `${process.env.HOME}/.local/bin/hkit`].find(isExecutable) ||
+  `${process.env.HOME}/.local/bin/pixies`
 const args = process.argv.slice(2)
 const UTILITY = new Set([
   "models", "--help", "-h", "--version", "-V", "help", "auth", "mcp",

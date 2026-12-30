@@ -299,7 +299,7 @@ fn bronze_os_replay_ac4() {
         return;
     }
     assert!(Path::new(SANDBOX_EXEC).exists(), "sandbox-exec missing");
-    let hkit = env!("CARGO_BIN_EXE_hkit");
+    let hkit = env!("CARGO_BIN_EXE_pixies");
     let pid = std::process::id();
     let tpl_dir = PathBuf::from(format!("/private/tmp/h42-replay-{pid}-tpl"));
     let _ = fs::remove_dir_all(&tpl_dir);

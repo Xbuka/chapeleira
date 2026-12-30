@@ -116,7 +116,7 @@ pub(crate) fn ensure_config(
             let decision = hkit_core::HookDecision::deny(
                 "HG-CONFIG-INVALID",
                 err,
-                "Run `hkit doctor --repo .` and fix harness.yaml.".to_string(),
+                "Run `pixies doctor --repo .` and fix harness.yaml.".to_string(),
             );
             let inputs = crate::hook::HookEventInputs {
                 phase,

@@ -471,7 +471,7 @@ pub(crate) fn run_hook_stop(repo: &Path, max_age_secs: u64) -> HookDecision {
         HookDecision::deny(
             "HG-STOP-TAMPERED-RECEIPT",
             reason,
-            "Re-run `hkit verify` to regenerate a valid receipt.",
+            "Re-run `pixies verify` to regenerate a valid receipt.",
         )
     };
     let tree_hash = compute_working_tree_hash(repo);

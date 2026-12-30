@@ -27,10 +27,10 @@ wc -l crates/*/src/*.rs data-ml/src/hkit_data/*.py data-ml/tests/*.py
 
 ## 4. Harness verification + stop gate
 ```
-hkit doctor --repo .
-hkit intel --diff --jit --repo .
-hkit verify --diff --ratchet --layer all
-hkit hook stop
+pixies doctor --repo .
+pixies intel --diff --jit --repo .
+pixies verify --diff --ratchet --layer all
+pixies hook stop
 ```
 
 ## 5. Fail-closed rules
@@ -39,7 +39,7 @@ hkit hook stop
 
 ## 6. Post-implementation audit
 - Map each brief AC to an executed test receipt (command, exit code, tests run > 0); an AC without one is unproven.
-- When the diff touches risky logic, run `hkit verify --diff --tier3` and record the kill rate.
+- When the diff touches risky logic, run `pixies verify --diff --tier3` and record the kill rate.
 
 ## 7. Report
 Record each command + exit code in a `worker_result` JSON validated against `schemas/worker_result.schema.json`, and commit with a real SHA (never `--no-verify`).

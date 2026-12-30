@@ -4,7 +4,7 @@
 use std::process::Command;
 
 fn status_with(value: &str) -> Option<i32> {
-    Command::new(env!("CARGO_BIN_EXE_hkit"))
+    Command::new(env!("CARGO_BIN_EXE_pixies"))
         .args(["run", "wrap", "--", "true"])
         .env("HKIT_COMPACT", value)
         .status()

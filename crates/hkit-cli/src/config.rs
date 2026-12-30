@@ -522,12 +522,12 @@ fn layer_rule_command(repo: &Path, layer: &str) -> String {
     if layer == "cli" {
         if let Some(spec) = find_cli_spec(repo) {
             return format!(
-                "hkit verify --layer cli --cli-spec {} --repo .",
+                "pixies verify --layer cli --cli-spec {} --repo .",
                 spec.to_string_lossy()
             );
         }
     }
-    format!("hkit verify --layer {layer} --repo .")
+    format!("pixies verify --layer {layer} --repo .")
 }
 
 /// Generate a minimal valid `harness.yaml` from detected stacks, fail-closed without `--force`.
