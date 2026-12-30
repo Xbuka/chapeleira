@@ -80,6 +80,38 @@ jobs:
           echo "linux=$LINUX macos=$MACOS"
           [ "$LINUX" = success ] && [ "$MACOS" = success ]
 
+  # The built binary run as agent hosts and CI run it. The transcript is the proof.
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Checkout the brain
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Xbuka/lago
+          path: _lago
+          persist-credentials: false
+          sparse-checkout: docs
+      - name: Setup mise
+        uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+      - name: Build the binary
+        run: cargo build --release -p hkit-cli
+      - name: Run it end to end
+        run: bash scripts/e2e.sh target/release/pixies _lago "$RUNNER_TEMP/e2e.log"
+      - name: Upload the transcript
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-transcript
+          path: ${{ runner.temp }}/e2e.log
+          retention-days: 30
+          if-no-files-found: error
+
   secret-scan:
     name: secret-scan
     runs-on: ubuntu-latest
