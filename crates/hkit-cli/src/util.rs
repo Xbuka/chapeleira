@@ -562,6 +562,25 @@ mod tests {
         dir
     }
 
+    // SPEC-H24:AC-1
+    #[test]
+    fn data_ml_dir_is_none_without_a_data_ml_project() {
+        let dir = std::env::temp_dir().join(format!("hkit-no-dml-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let _ = std::fs::create_dir_all(&dir);
+        let _guard = crate::tests::ENV_LOCK
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let old = std::env::var_os("HKIT_DATA_ML_DIR");
+        std::env::remove_var("HKIT_DATA_ML_DIR");
+        assert_eq!(crate::data_ml_dir(&dir), None);
+        if let Some(v) = old {
+            std::env::set_var("HKIT_DATA_ML_DIR", v);
+        }
+        drop(_guard);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     #[test]
     fn data_ml_dir_prefers_repo_local_project() {
         let dir = temp_dir("dml-local");
