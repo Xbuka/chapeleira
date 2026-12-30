@@ -94,13 +94,16 @@ jobs:
             tar -czf "dist/chapeleira-${TAG}-linux-x86_64.tar.gz" -C dist pixies hkit
             rm dist/pixies dist/hkit
             tar -czf "dist/chapeleira-${TAG}-contracts.tar.gz" docs schemas mise.toml
-            (cd dist && sha256sum * > SHA256SUMS)
+            (cd dist && sha256sum -- * > SHA256SUMS)
             if ! git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
               git tag -a "$TAG" -m "chapeleira ${TAG}"
               git push origin "$TAG"
             fi
             # Draft until the macOS archive is attached, so a release is never half there.
-            gh release create "$TAG" dist/* --draft --generate-notes --title "chapeleira ${TAG}"
+            # A release candidate (v0.4.0-rc.1) is a pre-release and never becomes "latest".
+            FLAGS=()
+            case "$TAG" in *-rc.*) FLAGS=(--prerelease --latest=false) ;; esac
+            gh release create "$TAG" dist/* --draft --generate-notes --title "chapeleira ${TAG}" "${FLAGS[@]}"
           done
 
   macos:
