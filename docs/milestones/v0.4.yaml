@@ -12,6 +12,7 @@ depends_on:
 in_scope:
   - Optional owner_interventions, cost.quota_units and cost.quota_kind in hkit run-record
   - Read-only, fail-closed knowledge_pack/1 consumption in hkit indio
+  - Verify that passes in an agent sandbox, with the Seatbelt suites enforced by macOS CI (fewer owner interventions)
 out_of_scope:
   - Automatic collection of owner events or provider quota
   - Automatic injection of knowledge pack entries into agent context
@@ -35,7 +36,8 @@ nfr_tradeoffs:
 specs:
   - CHA-S-008
   - CHA-S-009
+  - CHA-S-010
 status: active
 related:
   - docs/intent.md
-updated: "2026-12-29"
+updated: "2026-12-30"
