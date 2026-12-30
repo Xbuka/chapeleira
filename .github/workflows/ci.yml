@@ -94,6 +94,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Xbuka/lago
+          # Pinned, so a change in lago cannot fail this repo's checks. Move it when a
+          # contract here needs a newer brain.
+          ref: 114800115305aeb87ac52d072341d79acf55ad0a
           path: _lago
           persist-credentials: false
           sparse-checkout: docs
@@ -103,6 +106,12 @@ jobs:
         run: cargo build --release -p hkit-cli
       - name: Run it end to end
         run: bash scripts/e2e.sh target/release/pixies _lago "$RUNNER_TEMP/e2e.log"
+      # Readable on the run page, also from a phone, without downloading the artifact.
+      - name: Show the transcript
+        if: always()
+        run: |
+          [ -f "$RUNNER_TEMP/e2e.log" ] || exit 0
+          { echo '````text'; cat "$RUNNER_TEMP/e2e.log"; echo '````'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload the transcript
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
