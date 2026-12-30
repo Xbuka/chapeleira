@@ -24,7 +24,7 @@ expect() { # expect <case> <exit code> <text in output> <command...>
 }
 
 # Away from the user's git settings, such as commit signing or global hooks.
-export HOME="$WORK/home" GIT_CONFIG_NOSYSTEM=1
+export HOME="$WORK/home" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
 mkdir -p "$HOME"
 git init -q "$WORK/repo"
 cd "$WORK/repo"

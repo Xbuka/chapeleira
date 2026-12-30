@@ -110,7 +110,8 @@ jobs:
           name: e2e-transcript
           path: ${{ runner.temp }}/e2e.log
           retention-days: 30
-          if-no-files-found: error
+          # A failed build leaves no transcript: that step already reports it.
+          if-no-files-found: warn
 
   secret-scan:
     name: secret-scan
