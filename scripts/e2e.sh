@@ -18,7 +18,7 @@ expect() { # expect <case> <exit code> <text in output> <command...>
   # Cut in the shell: piping into `head` can kill the writer with SIGPIPE.
   printf '\n## %s\nexit: %s (expected %s)\n%s\n' "$name" "$got" "$want" "${out:0:4000}" | tee -a "$LOG"
   if [ "$got" != "$want" ] || ! grep -qF -- "$text" <<< "$out"; then
-    printf '\nFAIL: %s\n' "$name" | tee -a "$LOG"
+    printf '\nFAIL: %s (expected exit %s and the text: %s)\n' "$name" "$want" "$text" | tee -a "$LOG"
     exit 1
   fi
 }
