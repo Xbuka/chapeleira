@@ -1,0 +1,42 @@
+schema_version: spec/1
+id: CHA-S-011
+repo: chapeleira
+app: hkit
+milestone: CHA-M-V0.4
+title: Remove the hkit extras that another repo owns or nobody uses
+why: ADR-015 narrows hkit to policy and evidence; the owner approved removing the extras now.
+delivery: partial
+risk_class: medium
+owner_only: false
+depends_on:
+  - CHA-S-010
+in_scope:
+  - "One pull request per group: autoresearch, bot curation, cost collection, run lifecycle and process profiler, model routing"
+  - Move each caller in another repo before removing the command it calls
+out_of_scope:
+  - viny, which stays frozen until its use is measured
+  - Porting the autoresearch patch loop to paje; it stays available in release v0.1.0 and in git history
+  - Renaming hkit to pixies
+anchors:
+  - path: crates/hkit-cli/src/cli.rs
+    symbol: Commands
+    kind: enum
+verify_layers:
+  - unit
+  - ci
+acs:
+  - id: AC-1
+    layer: unit
+    statement: A removed command is no longer a built-in subcommand and the rest of the workspace tests pass
+    oracle: cargo test output
+    recipe: cargo test --workspace
+    threshold: "0 failures"
+  - id: AC-2
+    layer: ci
+    statement: fmt, clippy -D warnings, the test check and the secret scan pass
+    oracle: all checks exit 0
+    recipe: cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings
+    threshold: "0 warnings"
+tasks:
+  - CHA-T-011-01
+updated: "2026-12-30"
