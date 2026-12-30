@@ -1,0 +1,31 @@
+schema_version: task/1
+id: CHA-T-011-02
+spec: CHA-S-011
+milestone: CHA-M-V0.4
+repo: chapeleira
+title: Remove bot curation
+objective: Delete the curate command (bot steward, curator digest, escalation check), its hint and feature catalog entries.
+executor_hint: claude
+acs:
+  - AC-1
+  - AC-2
+anchors:
+  - path: crates/hkit-cli/src/cli.rs
+    symbol: Commands
+    kind: enum
+touch:
+  - crates/hkit-cli/src/cli.rs
+  - crates/hkit-cli/src/main.rs
+  - crates/hkit-cli/src/route.rs
+  - crates/hkit-cli/src/hints.rs
+  - crates/hkit-core/src/route.rs
+  - crates/hkit-core/src/feature_catalog.json
+  - skills/reflect/SKILL.md
+tests_frozen: []
+verify_commands:
+  - cargo fmt --all -- --check
+  - cargo clippy --workspace --all-targets -- -D warnings
+  - cargo test --workspace
+done_when: The command is gone and fmt, clippy, tests and the secret scan are clean; the line budget counts added lines, since the rest is deletion.
+max_diff_lines: 750
+updated: "2026-12-30"
