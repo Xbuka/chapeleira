@@ -11,7 +11,7 @@ owner_only: false
 depends_on:
   - CHA-S-002
 in_scope:
-  - Verify recipe that leaves out autoresearch_frozen and autoresearch_isolation only when already sandboxed, and says they were not run
+  - Verify recipe that passes inside an agent sandbox and leaves no test out, since CHA-S-011 removed the autoresearch suites
   - macOS CI job running the whole workspace, required through the existing test check
 out_of_scope:
   - Changes to hkit isolation, to the commit hook or to the branch ruleset
@@ -20,17 +20,14 @@ anchors:
   - path: crates/hkit-cli/src/bronze_os.rs
     symbol: nested_sandbox
     kind: function
-  - path: crates/hkit-cli/src/autoresearch.rs
-    symbol: sandbox_profiles
-    kind: function
 verify_layers:
   - integration
   - ci
 acs:
   - id: AC-1
     layer: integration
-    statement: Inside a sandbox the recipe runs every other test and reports the two autoresearch suites as not run; outside it nothing is left out
-    oracle: nextest summary with and without a nested sandbox
+    statement: Inside and outside a Seatbelt sandbox the recipe runs every workspace test and leaves none out
+    oracle: nextest summary on macOS with and without a nested sandbox
     recipe: sh scripts/nextest.sh
     threshold: "0 failures"
   - id: AC-2
@@ -41,4 +38,4 @@ acs:
     threshold: "0 failures"
 tasks:
   - CHA-T-010-01
-updated: "2026-12-30"
+updated: "2026-12-31"
