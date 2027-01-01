@@ -81,7 +81,7 @@ jobs:
             (subpath (param "REPO"))
             (subpath (param "TMP"))
             (subpath "/private/tmp")
-            (subpath "/dev"))
+            (literal "/dev/null"))
           PROFILE
           boxed() { sandbox-exec -D REPO="$(pwd -P)" -D TMP="$tmp" -f "$tmp/deny-writes.sb" "$@"; }
           if boxed touch "$HOME/outside-the-sandbox"; then
