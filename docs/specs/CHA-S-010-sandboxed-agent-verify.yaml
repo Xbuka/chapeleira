@@ -5,7 +5,7 @@ app: hkit
 milestone: CHA-M-V0.4
 title: Let a sandboxed agent commit while CI enforces the Seatbelt suites
 why: A sandboxed agent cannot nest Seatbelt, so hkit verify fails and the owner has to commit by hand (Xbuka/lago#25).
-delivery: implemented-unverified
+delivery: verified
 risk_class: medium
 owner_only: false
 depends_on:
