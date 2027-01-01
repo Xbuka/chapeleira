@@ -290,6 +290,20 @@ fn red_assertion_markers(packs: &[ActivePack], path: &str) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// A worktree path no other check can pick: checks of one commit may start in the same
+/// clock tick, and a failed `worktree add` removes its path.
+fn red_worktree_path(red_sha: &str) -> std::path::PathBuf {
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let seq = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let nonce = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos();
+    let prefix = &red_sha[..red_sha.len().min(8)];
+    let pid = std::process::id();
+    std::env::temp_dir().join(format!("hkit-red-{prefix}-{pid}-{seq}-{nonce}"))
+}
+
 /// Run `done_when` on the RED commit in a detached worktree sharing the build cache.
 /// Returns an empty string on success, else the finding message.
 fn run_red(repo: &Path, red_sha: &str, frozen: &[String], done_when: &str) -> String {
@@ -298,12 +312,7 @@ fn run_red(repo: &Path, red_sha: &str, frozen: &[String], done_when: &str) -> St
         Err(invalid) => return format!("invalid language packs: {}", invalid.join(", ")),
     };
     let markers = red_assertion_markers(&packs, frozen.first().map_or("", String::as_str));
-    let nonce = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_nanos();
-    let prefix = &red_sha[..red_sha.len().min(8)];
-    let tmp = std::env::temp_dir().join(format!("hkit-red-{prefix}-{nonce}"));
+    let tmp = red_worktree_path(red_sha);
     let tmp_name = tmp.to_string_lossy();
     let add = ["worktree", "add", "--detach", tmp_name.as_ref(), red_sha];
     let (added, out) = run_cmd_in(repo, "git", &add);
