@@ -700,3 +700,12 @@ fn spec_scoped_red_subject_proves_red() {
     assert!(!log.contains("HG-RED-UNPROVEN"), "got: {log}");
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn red_worktree_paths_never_repeat_within_or_across_processes() {
+    let first = super::red_worktree_path("0123456789");
+    let second = super::red_worktree_path("0123456789");
+    assert_ne!(first, second);
+    let pid = format!("-{}-", std::process::id());
+    assert!(first.to_string_lossy().contains(&pid), "{first:?}");
+}
